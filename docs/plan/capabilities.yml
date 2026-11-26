@@ -665,6 +665,7 @@ platform:
   - id: reputation.profile
     what: A site's Google Business Profile — connected with OAuth and PKCE, its public profile and reviews synced, its description, website and phone edited through a person's approval.
     # 2026-11-26 (ADR 0014): content/reputation (/api/v2/reputation/profiles/, edits/) and the studio's Reputation → Profiles — one profile per Google location, the credential encrypted with the AI layer's keys and never returned, the code exchanged on the worker, the location chosen among those the connection manages, the hourly sync (beat reputation-sync) announcing new reviews as content.review.received; an edit applied through every gate and refused when Google's value changed since. Extension: the same workspace in its dashboard, asking before an edit is applied (src/test/webview.test.ts). Not built: Google Posts as a distribution channel, the Performance API, Pub/Sub push.
+    # 2026-11-26: a simulated Business Profile (reputation/simulator/, ZER0_GBP_SIMULATOR, this machine or its network only) answers the declared calls, so the real client runs end to end without Google (test_simulator.py::test_the_platform_runs_end_to_end_against_the_simulator); verify/demos/reputation/run.mjs plays the whole story in a browser against it, the agent live or recorded, with screenshots in test/evidence/reputation-demo/.
     surfaces: {api: done, studio: done, extension: done}
     proof:
       api: content/tests/reputation/test_platform.py::test_connecting_is_state_and_pkce_one_use_and_the_code_is_exchanged_on_the_worker

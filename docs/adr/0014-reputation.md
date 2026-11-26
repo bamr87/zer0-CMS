@@ -26,5 +26,6 @@ A business's Google reviews are public writing about it that the business answer
 ## Consequences
 
 - A deployment reaches a real profile only after its owner creates a Google Cloud project, enables the three Business Profile APIs, requests and receives Google's approval (quota is zero until then), and sets the OAuth client; until then everything runs against recordings. While the consent screen is in "Testing", Google's refresh tokens last seven days.
+- A simulated Business Profile (`content/reputation/simulator/`, `ZER0_GBP_SIMULATOR`) stands in for Google in demos and tests; the platform reaches one only on this machine or its network, and the studio says so on every screen while it does. The demo harness (`verify/demos/reputation/`) is the feature's evidence until a real profile is connected.
 - Questions and answers are out of reach: Google shut the Q&A API down. Pub/Sub notifications (`NEW_REVIEW`) would make the sync push-driven; the hourly poll is the first step because it needs no public endpoint and no second Google product.
 - Not built here, for later decisions: Google Posts (a site's articles as "updates" on the profile) as a distribution channel kind; removing the business's reply from the studio; the profile's performance metrics (the Performance API); other review sources. Each is a row in the capability ledger, not a promise.

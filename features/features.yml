@@ -356,11 +356,16 @@ features:
       - content/tests/reputation/test_platform.py
       - content/tests/reputation/test_google.py
       - content/tests/reputation/test_insights.py
+      - content/tests/reputation/test_simulator.py
       - web/packages/ui/test/reputation.test.tsx
       - src/test/webview.test.ts
     scenarios: []
-    evidence: []
-    deviations: "No browser scenario or evidence bundle yet: a live run needs a Google Cloud project with Business Profile API access, which Google approves per project; the studio is proven by its Vitest suite and the platform by recorded HTTP."
+    evidence:
+      - test/evidence/reputation-demo/
+    verified:
+      date: 2026-11-26
+      by: agent
+    deviations: "Evidence is against the simulated Business Profile (verify/demos/reputation/run.mjs, ZER0_GBP_SIMULATOR), not Google: a live run needs a Google Cloud project Google approved for the Business Profile APIs. The demo is a Node orchestrator rather than a verify/scenarios YAML because it starts the simulator and hands events to their consumer between browser steps."
 
   # ── The VS Code extension (the platform's editor client) ──────────────────
   - id: ZER0-030
