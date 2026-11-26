@@ -184,10 +184,15 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
     <Stack>
       <Group gap="xs">
         <Badge color={stateOf(profile).color}>{stateOf(profile).label}</Badge>
+        {profile.simulated ? <Badge color="grape">simulated Google</Badge> : null}
         <Text size="sm" c="dimmed">
-          {profile.site_name}
-          {profile.connected_as ? ` · connected as ${profile.connected_as}` : ''}
-          {profile.synced_at ? ` · synced ${when(profile.synced_at)}` : ''}
+          {[
+            profile.site_name,
+            profile.connected_as ? `connected as ${profile.connected_as}` : '',
+            profile.synced_at ? `synced ${when(profile.synced_at)}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           {profile.synced_at && !profile.sync_complete ? ' (the newest reviews only: there were more than a sync reads)' : ''}
         </Text>
       </Group>
@@ -290,7 +295,9 @@ function Profile({ profile, returned }: { profile: ReputationProfile; returned?:
             </Table.Tbody>
           </Table>
           <Group gap="md">
-            {snapshot.maps_uri ? <Anchor href={snapshot.maps_uri}>Open on Google Maps</Anchor> : null}
+            {snapshot.maps_uri ? (
+              <Anchor href={snapshot.maps_uri}>{profile.simulated ? 'Open the simulated public profile' : 'Open on Google Maps'}</Anchor>
+            ) : null}
             {snapshot.review_uri ? <Anchor href={snapshot.review_uri}>The link customers review with</Anchor> : null}
             {snapshot.pending_edits ? <Badge color="yellow">Google is reviewing an edit</Badge> : null}
           </Group>

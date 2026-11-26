@@ -5,7 +5,7 @@
 // opening one asks the host to go to it ({ to: 'reputation-review' } /
 // { to: 'reputation-profile' }), so each has an address — Google's consent
 // screen returns the person to their profile's.
-import { Drawer, Stack, Tabs } from '@mantine/core';
+import { Alert, Drawer, Stack, Tabs } from '@mantine/core';
 import { useState } from 'react';
 
 import { useGo, type ReputationTab } from '../context';
@@ -13,6 +13,7 @@ import { Insights } from './Insights';
 import { ProfilePanel, Profiles } from './Profiles';
 import { ReviewPanel } from './ReviewPanel';
 import { Reviews } from './Reviews';
+import { useProfiles } from './shared';
 
 interface Props {
   siteId?: number;
@@ -25,6 +26,8 @@ interface Props {
 
 export function Reputation({ siteId, tab: firstTab, reviewId, profileId, connecting }: Props) {
   const go = useGo();
+  const profiles = useProfiles(siteId);
+  const simulated = profiles.data?.results.some((p) => p.simulated) ?? false;
   const [tab, setTab] = useState<string | null>(firstTab ?? (profileId ? 'profiles' : 'reviews'));
   const [named, setNamed] = useState(firstTab);
   if (firstTab !== named) {
@@ -33,6 +36,12 @@ export function Reputation({ siteId, tab: firstTab, reviewId, profileId, connect
   }
   return (
     <Stack>
+      {simulated ? (
+        <Alert color="grape" title="Simulated Business Profile">
+          This platform talks to a simulated Business Profile (ZER0_GBP_SIMULATOR), not to Google: the business and its reviews
+          are fictional, and nothing here reaches Google.
+        </Alert>
+      ) : null}
       <Tabs value={tab} onChange={setTab} keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="reviews">Reviews</Tabs.Tab>

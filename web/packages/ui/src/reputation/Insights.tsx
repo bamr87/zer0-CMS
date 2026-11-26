@@ -13,6 +13,9 @@ import { useApi } from '../context';
 import { SENTIMENTS, useProfiles } from './shared';
 
 const show = (value: number | null | undefined, suffix = '') => (value == null ? '—' : `${value}${suffix}`);
+/** Hours as a person reads a wait: minutes under an hour, hours under two days, else days. */
+const waited = (hours: number | null | undefined) =>
+  hours == null ? '—' : hours < 1 ? `${Math.max(1, Math.round(hours * 60))} min` : hours < 48 ? `${Math.round(hours)} h` : `${Math.round(hours / 24)} days`;
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -69,7 +72,7 @@ function Figures({ data }: { data: ReputationInsights }) {
       <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }}>
         <Tile label="Average rating" value={show(data.average)} hint={`${data.count} review(s)`} />
         <Tile label="Replied to" value={data.response_rate == null ? '—' : `${Math.round(data.response_rate * 100)}%`} hint={`${data.replied} of ${data.count}`} />
-        <Tile label="Median time to reply" value={show(data.median_reply_hours, ' h')} />
+        <Tile label="Median time to reply" value={waited(data.median_reply_hours)} />
         <Tile label="Waiting for a reply" value={String(data.unanswered)} hint={`${data.unanswered_negative} of them 1–2 stars`} />
         <Tile label="Oldest waiting" value={show(data.oldest_unanswered_days, ' days')} />
         <Tile label="Needs a person" value={String(data.needs_attention)} hint="flagged by the agent, not replied to" />
@@ -80,9 +83,9 @@ function Figures({ data }: { data: ReputationInsights }) {
         {['5', '4', '3', '2', '1'].map((n) => (
           <Group key={n} gap="xs" wrap="nowrap">
             <Text size="sm" w={56}>
-              {n} stars
+              {n} {n === '1' ? 'star' : 'stars'}
             </Text>
-            <Progress value={(100 * (data.distribution[n] ?? 0)) / most} style={{ flex: 1 }} aria-label={`${n} stars: ${data.distribution[n] ?? 0}`} />
+            <Progress value={(100 * (data.distribution[n] ?? 0)) / most} style={{ flex: 1 }} aria-label={`${n} ${n === '1' ? 'star' : 'stars'}: ${data.distribution[n] ?? 0}`} />
             <Text size="sm" w={32} ta="right">
               {data.distribution[n] ?? 0}
             </Text>

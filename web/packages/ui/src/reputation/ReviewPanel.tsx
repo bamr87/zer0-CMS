@@ -21,7 +21,8 @@ export function ReviewPanel({ reviewId }: { reviewId: string }) {
   const review = useReview(reviewId);
   if (review.isPending) return <Loader />;
   if (review.isError) return <Alert color="red">{errorText(review.error)}</Alert>;
-  return <Review review={review.data} />;
+  // Keyed on the reply on Google, so a reply that lands (posted here or found by a sync) folds the compose form away.
+  return <Review key={review.data.replied ?? 'unanswered'} review={review.data} />;
 }
 
 function Review({ review }: { review: ReputationReview }) {
@@ -40,6 +41,8 @@ function Review({ review }: { review: ReputationReview }) {
     onSuccess: refresh,
   });
   const [text, setText] = useState('');
+  // A review the business already answered offers a new reply on request, not a form under the answer.
+  const [composing, setComposing] = useState(!review.reply);
   const write = useMutation({
     mutationFn: () => call(api.POST('/api/v2/reputation/replies/', { body: { review: review.id, text } })),
     onSuccess: () => {
@@ -111,7 +114,14 @@ function Review({ review }: { review: ReputationReview }) {
       <Title order={5}>Reply</Title>
       {replies.isPending ? <Loader size="sm" /> : null}
       {waiting ? <ReplyEditor key={waiting.updated_at} reply={waiting} /> : null}
-      {!waiting && !review.gone ? (
+      {!waiting && !review.gone && !composing ? (
+        <Group>
+          <Button variant="default" onClick={() => setComposing(true)}>
+            Write a new reply
+          </Button>
+        </Group>
+      ) : null}
+      {!waiting && !review.gone && composing ? (
         <Stack gap="xs">
           <Group>
             <Button loading={ask.isPending} onClick={() => ask.mutate(true)}>
