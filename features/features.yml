@@ -342,6 +342,26 @@ features:
       - verify/scenarios/studio-directive-brief.yml
     evidence: []
 
+  - id: ZER0-050
+    title: "Reputation: a site's Google Business Profile, its reviews, and AI-drafted replies a person approves"
+    description: "A person who manages profiles connects a site to its Google Business Profile through Google's consent screen; the platform syncs the public profile and every review hourly, counts what the reviews say (ratings, response rate, reply times, the backlog, the words customers use), and the reputation agent reads each new review — its sentiment, topics, whether a person should look soon — and drafts a reply in the business's voice. A reply is posted to Google only after someone who may respond approved its exact text, through gates asked twice, to an armed profile on a deployment that arms Google; profile edits (description, website, phone) go the same way, and the reviews a person chooses are exported as the site's _data/reviews.yml."
+    implemented: true
+    surface: ui
+    link: /studio/reputation
+    docs: content/reputation/README.md
+    tags: [ studio, web, reputation, google, reviews, agents, mcp ]
+    date: 2026-11-26
+    prd: [TBD]
+    tests:
+      - content/tests/reputation/test_platform.py
+      - content/tests/reputation/test_google.py
+      - content/tests/reputation/test_insights.py
+      - web/packages/ui/test/reputation.test.tsx
+      - src/test/webview.test.ts
+    scenarios: []
+    evidence: []
+    deviations: "No browser scenario or evidence bundle yet: a live run needs a Google Cloud project with Business Profile API access, which Google approves per project; the studio is proven by its Vitest suite and the platform by recorded HTTP."
+
   # ── The VS Code extension (the platform's editor client) ──────────────────
   - id: ZER0-030
     title: "Metadata panel: front matter as typed controls"
