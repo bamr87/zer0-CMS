@@ -29,7 +29,7 @@ Google ──sync (beat :41, or Sync now)──▶ reviews ──new or changed�
 | `consumers.py` | `content.review.received` → a run of the agent for a profile set to auto draft |
 | `tasks.py` | The worker's work: exchanging Google's code, syncing (on request, and hourly from beat as `reputation-sync`), posting a reply, applying an edit, giving a grant back |
 | `serializers.py`, `views.py`, `urls.py` | `/api/v2/reputation/` and Google's OAuth callback |
-| `management/commands/reputation.py` | `manage.py reputation calls|sync|insights|export --profile <uuid> [--out _data/reviews.yml]` |
+| `management/commands/reputation.py` | `manage.py reputation calls|sync|insights|export --profile <uuid> [--out _data/reviews.yml] [--format yaml|json]` |
 
 ## Setting it up
 
@@ -84,7 +84,7 @@ The description (750 characters), the website and the primary phone — what the
 
 ## The site's reviews file
 
-**Download reviews.yml** (and `manage.py reputation export`) gives what a site shows: Google's average and count, the profile's links (its map, and the link customers review with), and the reviews a person chose (`featured`) — each with the reviewer's first name and last initial, the rating, the words and the date — under the attribution "Reviews from Google". A Jekyll site keeps it at `_data/reviews.yml`. Nothing is shown that a person did not choose, and nothing is shown that left Google. The file is not review markup: Google gives no review stars to a business's reviews of itself, on its own site.
+**Download reviews.yml** (and `manage.py reputation export`) gives what a site shows: Google's average and count, the profile's links (its map, and the link customers review with), and the reviews a person chose (`featured`) — each with the reviewer's first name and last initial, the rating, the words and the date — under the attribution "Reviews from Google". A Jekyll site keeps it at `_data/reviews.yml`; a site built by anything else takes it as JSON (`export --out content/reviews.json`, or `--format json`), the same fields with the provenance in a `_generated` key. Nothing is shown that a person did not choose, and nothing is shown that left Google. The file is not review markup: Google gives no review stars to a business's reviews of itself, on its own site.
 
 ## The API (`/api/v2/reputation/`)
 
@@ -99,7 +99,7 @@ The description (750 characters), the website and the primary phone — what the
 
 ## The simulator and the demo
 
-`simulator/` is a stand-in for Google Business Profile — the consent screen and token endpoint, the declared calls with Google's shapes and the checks a client depends on, a public page with a form a customer posts a review through, and the log of every call — for a fictional business (`simulator/demo.json`). Standard library only: `python -m reputation.simulator --port 8765`. With `ZER0_GBP_SIMULATOR=http://127.0.0.1:8765` the platform's client keeps every call's declared host and path and sends it there instead (`google/client.py` `simulator`, which refuses anything but this machine or a dotless service name on its network, so a profile's tokens never go anywhere public but Google), and the studio marks the area and each profile "simulated". `manage.py reputation_demo seed|deliver|capture` seeds the demo, hands new-review events to their consumer in-process on a stack without Redis, and captures the demo as data. [`verify/demos/reputation/`](../../verify/demos/reputation/README.md) plays the whole story in a browser and screenshots it ([`test/evidence/reputation-demo/`](../../test/evidence/reputation-demo/README.md)); each agent run's input names its recording (`scenario`: `review-<id>-draft` or `-read`), so a demo recorded once against a live model replays exactly.
+`simulator/` is a stand-in for Google Business Profile — the consent screen and token endpoint, the declared calls with Google's shapes and the checks a client depends on, a public page with a form a customer posts a review through, and the log of every call — for a fictional business: `simulator/demo.json`, a plumber, or with `--scenario restaurant` `simulator/restaurant.json`, a restaurant (each scenario's `story` block says which review plays which part in the demo). Standard library only: `python -m reputation.simulator --port 8765 [--scenario restaurant]`. With `ZER0_GBP_SIMULATOR=http://127.0.0.1:8765` the platform's client keeps every call's declared host and path and sends it there instead (`google/client.py` `simulator`, which refuses anything but this machine or a dotless service name on its network, so a profile's tokens never go anywhere public but Google), and the studio marks the area and each profile "simulated". `manage.py reputation_demo seed|deliver|capture` seeds the demo, hands new-review events to their consumer in-process on a stack without Redis, and captures the demo as data. [`verify/demos/reputation/`](../../verify/demos/reputation/README.md) plays the whole story in a browser and screenshots it ([`test/evidence/reputation-demo/`](../../test/evidence/reputation-demo/README.md)); each agent run's input names its recording (`scenario`: `review-<id>-draft` or `-read`), so a demo recorded once against a live model replays exactly.
 
 ## Tests
 

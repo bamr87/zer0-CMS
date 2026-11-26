@@ -829,6 +829,17 @@ def public_yaml(profile) -> str:
     return header + yaml.safe_dump(public_file(profile), sort_keys=False, allow_unicode=True, width=120)
 
 
+def public_json(profile) -> str:
+    """The same file as JSON, for a site whose build reads JSON rather than Jekyll's YAML (a static site generated
+    by a script, say). JSON has no comments, so the provenance goes in a `_generated` key."""
+    data = {
+        "_generated": "zer0-CMS (reputation/services.py public_file) from the reviews a person chose to show. "
+        "Do not edit by hand: choose reviews in the studio's Reputation area and export the file again.",
+        **public_file(profile),
+    }
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
 def auto_draft_due(envelope: dict) -> Review | None:
     """The review an event asks the agent to draft for, if it should: a profile set to auto draft, a review that
     is new or changed outside the first sync's backlog, still on Google, with no reply from the business and none
