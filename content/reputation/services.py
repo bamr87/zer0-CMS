@@ -555,6 +555,15 @@ def delete_reply(reply, user) -> None:
     reply.delete()
 
 
+def _stale(row) -> bool:
+    """An attempt queued or claimed longer ago than a task may run (`tasks.SEND_TIME_LIMIT`): its worker died, or no
+    worker took it. Both writes are idempotent, so such an attempt is simply made again."""
+    from .tasks import SEND_TIME_LIMIT
+
+    began = row.attempted_at or row.updated_at
+    return began is not None and timezone.now() - began > timedelta(seconds=SEND_TIME_LIMIT)
+
+
 def reply_preview(reply, *, force: bool = False) -> list[dict]:
     return [b.as_dict() for b in gates.reply_blockers(reply, armed=armed_for_google(), force=force)]
 
@@ -572,7 +581,10 @@ def request_post(reply, user, *, force: bool = False, agent: bool = False) -> Re
     elif not responds(user) or not may_draft(reply.review, user):
         raise Forbidden("posting a reply needs the right to respond to reviews")
     if reply.status == Reply.Status.POSTING:
-        raise Conflict("it is being posted now: wait for it", code="reputation.posting")
+        if not _stale(reply):
+            raise Conflict("it is being posted now: wait for it", code="reputation.posting")
+        # Its worker died, or none took it: Google's write replaces the reply, so trying again cannot post twice.
+        reply.status, reply.error = Reply.Status.FAILED, "the worker did not finish the last attempt"
     blockers = gates.reply_blockers(reply, armed=armed_for_google(), force=force)
     if blockers:
         raise Conflict(
@@ -697,7 +709,9 @@ def request_apply(edit, user, *, force: bool = False) -> ProfileEdit:
     _manager(user, "applying a profile edit")
     edit = ProfileEdit.objects.select_for_update().select_related("profile").get(pk=edit.pk)
     if edit.status == ProfileEdit.Status.APPLYING:
-        raise Conflict("it is being applied now: wait for it", code="reputation.applying")
+        if not _stale(edit):
+            raise Conflict("it is being applied now: wait for it", code="reputation.applying")
+        edit.status, edit.error = ProfileEdit.Status.FAILED, "the worker did not finish the last attempt"
     _, problems = clean_changes(edit.changes)
     blockers = gates.edit_blockers(edit, armed=armed_for_google(), problems=problems, force=force)
     if blockers:

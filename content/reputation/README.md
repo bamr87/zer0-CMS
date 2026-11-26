@@ -49,7 +49,7 @@ Google ──sync (beat :41, or Sync now)──▶ reviews ──new or changed�
 
 ## Replies
 
-A reply is a draft when it is made, by a person or the agent; one reply waits per review at a time. The brand guard checks it (`suggestions/guard.py`: the site's bans, the active brand rules, the built-in filler, no active markup) and Google's limit (4,096 bytes). **Approving** is of the exact text (`approved_digest`): changing it sends it back to draft. **Posting** answers `202`; the worker claims the attempt, asks every gate again and puts the reply (`PUT …/reviews/{id}/reply`), which replaces the business's reply — so a retry can only write the same text again, and a failed post is simply posted again.
+A reply is a draft when it is made, by a person or the agent; one reply waits per review at a time. The brand guard checks it (`suggestions/guard.py`: the site's bans, the active brand rules, the built-in filler, no active markup) and Google's limit (4,096 bytes). **Approving** is of the exact text (`approved_digest`): changing it sends it back to draft. **Posting** answers `202`; the worker claims the attempt, asks every gate again and puts the reply (`PUT …/reviews/{id}/reply`), which replaces the business's reply — so a retry can only write the same text again, and a failed post is simply posted again. An attempt whose worker died, or that no worker took, within the send's time limit (`tasks.SEND_TIME_LIMIT`) is made again by the next **Post**, and an edit's by the next **Apply**.
 
 | Gate | Blocks when | Lifted by |
 |---|---|---|

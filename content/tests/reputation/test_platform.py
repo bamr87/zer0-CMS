@@ -282,6 +282,29 @@ def test_googles_refusal_fails_the_reply_with_its_reason_and_it_can_be_tried_aga
     assert {b["code"] for b in api(responder).get(f"{API}/replies/{rid}/").json()["blockers"]} == {"publish_disabled"}
 
 
+@pytest.mark.django_db
+def test_an_attempt_whose_worker_died_is_tried_again_and_a_live_one_is_not(
+    api, worker, writer, responder, profile, google
+):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    synced(google, profile, review_json("R1", 2, "Late."))
+    rid = draft(api(writer), Review.objects.get())
+    api(responder).post(f"{API}/replies/{rid}/approve/")
+    Profile.objects.filter(pk=profile.pk).update(armed=True)
+    Reply.objects.filter(public_id=rid).update(status=Reply.Status.POSTING, attempted_at=timezone.now())
+    with override_settings(REPUTATION_ARMED=True):
+        assert api(responder).post(f"{API}/replies/{rid}/post/", {}, format="json").status_code == 409
+        Reply.objects.filter(public_id=rid).update(attempted_at=timezone.now() - timedelta(hours=1))
+        put = google.put(f"{REVIEWS}/R1/reply").respond(
+            200, json={"comment": "x", "updateTime": "2026-11-26T12:00:00Z"}
+        )
+        assert worker(api(responder).post, f"{API}/replies/{rid}/post/", {}, format="json").status_code == 202
+    assert put.call_count == 1 and Reply.objects.get(public_id=rid).status == Reply.Status.POSTED
+
+
 # ── profile edits ──────────────────────────────────────────────────────────
 
 
