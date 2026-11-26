@@ -34,6 +34,7 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import quote, urlencode, urlsplit
 
 import httpx
+from django.core.exceptions import ImproperlyConfigured
 
 from distribution.linkedin.client import Response
 from distribution.linkedin.oauth import STATE_TTL, Token, challenge, new_state, new_verifier, state_matches
@@ -61,6 +62,7 @@ __all__ = [
     "new_state",
     "new_verifier",
     "send",
+    "simulator",
     "state_matches",
 ]
 
@@ -90,11 +92,36 @@ class HTTPError(Error):
         return self.status == 401
 
 
+LOOPBACK = ("localhost", "127.0.0.1", "::1")
+
+
+def simulator() -> str:
+    """The simulated Business Profile's base URL (`ZER0_GBP_SIMULATOR`, reputation/simulator/), or "" for Google.
+    Only this machine or a service on its network (a host name with no dot, as compose names one): a profile's
+    tokens are never sent anywhere public but Google."""
+    try:
+        from django.conf import settings
+
+        base = str(getattr(settings, "GOOGLE_BUSINESS_SIMULATOR", "") or "")
+    except ImproperlyConfigured:  # the client used outside the platform, with no settings: Google itself
+        return ""
+    if not base:
+        return ""
+    parts = urlsplit(base)
+    host = parts.hostname or ""
+    if parts.scheme not in ("http", "https") or not host or not (host in LOOPBACK or "." not in host):
+        raise Refused(f"ZER0_GBP_SIMULATOR must be this machine or a service on its network, not {host or base!r}")
+    return base.rstrip("/")
+
+
 def send(verb: str, url: str, headers: dict, body) -> Response:
-    """One HTTPS request to a declared host; `Client` owns authorization, retries and error mapping."""
+    """One HTTPS request to a declared host; `Client` owns authorization, retries and error mapping. With a simulator
+    configured the same declared host and path go to it instead (`{simulator}/{host}{path}`)."""
     parts = urlsplit(url)
     if parts.scheme != "https" or parts.hostname not in plan.HOSTS:
         raise Refused(f"only https to Google Business Profile's hosts is allowed: {parts.scheme}://{parts.hostname}")
+    if base := simulator():
+        url = f"{base}/{parts.hostname}{parts.path}" + (f"?{parts.query}" if parts.query else "")
     try:
         with httpx.Client(timeout=TIMEOUT) as http:
             answer = http.request(verb, url, headers=headers, content=body)
@@ -221,7 +248,13 @@ class OAuth:
             ("prompt", "consent"),  # without it Google returns a refresh token only the first time
             ("include_granted_scopes", "true"),
         ]
-        return f"{plan.AUTHORIZE_URL}?{urlencode(pairs, quote_via=quote)}"
+        base = simulator()
+        consent = (
+            f"{base}/{urlsplit(plan.AUTHORIZE_URL).hostname}{urlsplit(plan.AUTHORIZE_URL).path}"
+            if base
+            else plan.AUTHORIZE_URL
+        )
+        return f"{consent}?{urlencode(pairs, quote_via=quote)}"
 
     def exchange(self, *, code: str, redirect_uri: str, code_verifier: str, now=None) -> Token:
         if not code:

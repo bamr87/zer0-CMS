@@ -46661,6 +46661,11 @@
                         "readOnly": true,
                         "description": "The deployment posts to Google (ZER0_GBP_PUBLISH)."
                     },
+                    "simulated": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "description": "The deployment talks to a simulated Business Profile (ZER0_GBP_SIMULATOR), not Google."
+                    },
                     "can_manage": {
                         "type": "boolean",
                         "readOnly": true
@@ -46695,6 +46700,7 @@
                     "id",
                     "last_error",
                     "name",
+                    "simulated",
                     "site",
                     "site_name",
                     "snapshot",

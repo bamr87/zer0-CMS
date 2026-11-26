@@ -8947,6 +8947,8 @@ export interface components {
             reply_guidance?: string;
             /** @description The deployment posts to Google (ZER0_GBP_PUBLISH). */
             readonly deployment_armed: boolean;
+            /** @description The deployment talks to a simulated Business Profile (ZER0_GBP_SIMULATOR), not Google. */
+            readonly simulated: boolean;
             readonly can_manage: boolean;
             readonly can_respond: boolean;
             /** Format: date-time */

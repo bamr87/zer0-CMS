@@ -75,7 +75,7 @@ def summarize(rows, *, now: datetime) -> dict:
         "distribution": {str(n): sum(1 for r in rated if r["rating"] == n) for n in range(1, 6)},
         "replied": len(replied),
         "response_rate": _round(len(replied) / len(rows), 3) if rows else None,
-        "median_reply_hours": _round(median(waits), 1) if waits else None,
+        "median_reply_hours": _round(median(waits), 3) if waits else None,
         "unanswered": len(unanswered),
         "unanswered_negative": sum(1 for r in unanswered if 0 < (r.get("rating") or 0) <= 2),
         "oldest_unanswered_days": (now - oldest).days if oldest else None,

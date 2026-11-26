@@ -420,7 +420,13 @@ def ask_agent(reviews: Iterable[Review], user, *, draft: bool, trigger="rest", e
                     definition,
                     trigger=trigger,
                     target=review,
-                    input={"review": str(review.public_id), "draft": draft},
+                    # `scenario` names the run's recording (agents/llm.py): one per review and kind of run, so a demo
+                    # recorded once against a live model replays exactly with LLM_BACKEND=recorded.
+                    input={
+                        "review": str(review.public_id),
+                        "draft": draft,
+                        "scenario": f"review-{review.google_id}-{'draft' if draft else 'read'}",
+                    },
                     user=user,
                     event_id=event_id,
                 )

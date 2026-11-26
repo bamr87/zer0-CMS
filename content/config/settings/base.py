@@ -580,6 +580,10 @@ REPUTATION_ARMED = env.bool("ZER0_GBP_PUBLISH", default=False)
 # How many reviews of one profile the reputation agent drafts for by itself in a day (the new-review consumer); a
 # person asks for the rest. Each run keeps its own budget (agents/definitions/reputation.yaml).
 REPUTATION_AUTO_DRAFT_PER_DAY = env.int("REPUTATION_AUTO_DRAFT_PER_DAY", default=20)
+# A simulated Business Profile in place of Google (reputation/simulator/, `python -m reputation.simulator`), for
+# demos and tests: the same declared calls go to it. Only this machine or a service on its network is accepted
+# (google/client.py `simulator`), and the studio marks every profile "simulated" while it is set.
+GOOGLE_BUSINESS_SIMULATOR = env("ZER0_GBP_SIMULATOR", default="")
 
 # ── The graph (graph/README.md) ─────────────────────────────────────────────
 # EMBEDDING_BACKEND: hashing (offline, deterministic) | litellm (or any provider that embeds)

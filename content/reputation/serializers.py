@@ -7,6 +7,7 @@ name starts with `Reputation`, so its OpenAPI component is unique across the
 platform.
 """
 
+from django.conf import settings
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from wagtail.models import Site
@@ -58,6 +59,9 @@ class ReputationProfileSerializer(serializers.ModelSerializer):
     connected = serializers.BooleanField(read_only=True)
     connecting = serializers.SerializerMethodField(help_text="Google came back; the worker is exchanging the code.")
     deployment_armed = serializers.SerializerMethodField(help_text="The deployment posts to Google (ZER0_GBP_PUBLISH).")
+    simulated = serializers.SerializerMethodField(
+        help_text="The deployment talks to a simulated Business Profile (ZER0_GBP_SIMULATOR), not Google."
+    )
     can_manage = serializers.SerializerMethodField()
     can_respond = serializers.SerializerMethodField()
     unanswered = serializers.SerializerMethodField()
@@ -87,6 +91,7 @@ class ReputationProfileSerializer(serializers.ModelSerializer):
             "armed",
             "reply_guidance",
             "deployment_armed",
+            "simulated",
             "can_manage",
             "can_respond",
             "created_at",
@@ -114,6 +119,9 @@ class ReputationProfileSerializer(serializers.ModelSerializer):
 
     def get_deployment_armed(self, row) -> bool:
         return services.armed_for_google()
+
+    def get_simulated(self, row) -> bool:
+        return bool(settings.GOOGLE_BUSINESS_SIMULATOR)
 
     def get_can_manage(self, row) -> bool:
         return manages_profiles(self.context["request"].user)
