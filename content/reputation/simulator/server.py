@@ -36,6 +36,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 DEMO = Path(__file__).with_name("demo.json")
+SCENARIO_NAME = re.compile(r"[a-z][a-z0-9-]{0,40}")
 ACCESS_TTL = 3600
 CODE_TTL = 600
 PAGE_SIZE_MAX = 50
@@ -49,6 +50,18 @@ def review_id(spec: dict) -> str:
     return "sim-" + hashlib.sha256(words.encode()).hexdigest()[:12]
 
 
+def scenario_file(name: str) -> Path:
+    """The dataset a scenario name stands for: `demo` is `demo.json`, the fictional plumbing company; any other name is
+    `<name>.json` beside it (`restaurant.json`, a fictional restaurant). Only a plain lowercase name is accepted, so a
+    name can never reach outside this folder."""
+    if not SCENARIO_NAME.fullmatch(name or ""):
+        raise ValueError(f"a scenario is a lowercase name, not {name!r}")
+    path = DEMO.with_name(f"{name}.json")
+    if not path.is_file():
+        raise ValueError(f"no scenario {name!r}: expected {path.name} beside demo.json")
+    return path
+
+
 def stamp(when: datetime) -> str:
     return when.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
@@ -60,11 +73,11 @@ def now() -> datetime:
 class State:
     """The simulated business, its reviews and the grants it handed out, under one lock."""
 
-    def __init__(self, path: Path | None = None):
+    def __init__(self, path: Path | None = None, scenario: str = "demo"):
         self.path, self.lock = path, threading.RLock()
         self.data = json.loads(path.read_text()) if path and path.is_file() else {}
         if not self.data:
-            self.reset("demo")
+            self.reset(scenario)
 
     # ── persistence ────────────────────────────────────────────────────────
     def save(self):
@@ -72,7 +85,7 @@ class State:
             self.path.write_text(json.dumps(self.data, indent=1, ensure_ascii=False))
 
     def reset(self, scenario="demo", dataset: dict | None = None):
-        source = dataset or json.loads(DEMO.read_text())
+        source = dataset or json.loads(scenario_file(scenario).read_text())
         at = now()
         with self.lock:
             self.data = {
@@ -492,8 +505,11 @@ def make_handler(state: State, *, quiet: bool = True):
     # ── the control API for a harness ──────────────────────────────────────
     def sim_reset(h, q):
         body = json.loads(h.body() or b"{}")
-        state.reset(body.get("scenario", "demo"), body.get("dataset"))
-        h.json(200, {"reviews": len(state.data["reviews"])}, cors=True)
+        try:
+            state.reset(body.get("scenario", "demo"), body.get("dataset"))
+        except ValueError as e:
+            return h.json(400, {"error": str(e)}, cors=True)
+        h.json(200, {"scenario": state.data["scenario"], "reviews": len(state.data["reviews"])}, cors=True)
 
     def sim_reviews(h, q):
         body = json.loads(h.body() or b"{}")
@@ -666,10 +682,10 @@ def log_page(state: State) -> str:
 
 
 def serve(
-    host: str = "127.0.0.1", port: int = 8765, data: Path | None = None, *, quiet: bool = True
+    host: str = "127.0.0.1", port: int = 8765, data: Path | None = None, *, quiet: bool = True, scenario: str = "demo"
 ) -> ThreadingHTTPServer:
     """A running server (call `serve_forever()` on it, or run it in a thread for a test)."""
-    state = State(data)
+    state = State(data, scenario)
     server = ThreadingHTTPServer((host, port), make_handler(state, quiet=quiet))
     server.state = state
     return server

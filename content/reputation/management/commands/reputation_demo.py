@@ -2,8 +2,9 @@
 against the simulated Business Profile (reputation/simulator/), for the harness
 in `verify/demos/reputation/` and for a person showing the platform.
 
-- `seed [--username editor]`: reset the simulator to its fictional business
-  (`simulator/demo.json`), give the person the two reputation rights, and set
+- `seed [--username editor] [--scenario demo|restaurant]`: reset the simulator
+  to a fictional business (`simulator/demo.json`, a plumber, or
+  `simulator/restaurant.json`), give the person the two reputation rights, and set
   up a profile for the default site — not connected: connecting it is the
   demo's first step, through the simulated consent screen.
 - `deliver`: hand every `content.review.received` event this platform emitted
@@ -33,7 +34,7 @@ from outbox.models import OutboxEvent
 from reputation import services
 from reputation.google.client import simulator
 from reputation.models import Profile, ProfileEdit, Reply, Review
-from reputation.simulator.server import DEMO
+from reputation.simulator.server import scenario_file
 
 EVENT = services.EVENT
 
@@ -52,18 +53,19 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("step", choices=["seed", "deliver", "capture"])
         parser.add_argument("--username", default="editor", help="seed: the person who runs the demo")
+        parser.add_argument("--scenario", default="demo", help="seed: the fictional business, demo or restaurant")
         parser.add_argument("--out", help="capture: write the JSON here instead of printing it")
 
-    def handle(self, *args, step, username, out=None, **options):
+    def handle(self, *args, step, username, out=None, scenario="demo", **options):
         base = simulator()
         if not base:
             raise CommandError(
                 "set ZER0_GBP_SIMULATOR to the simulated Business Profile (python -m reputation.simulator)"
             )
-        getattr(self, step)(base, username=username, out=out)
+        getattr(self, step)(base, username=username, out=out, scenario=scenario)
 
     # ── seed ───────────────────────────────────────────────────────────────
-    def seed(self, base, *, username, **_):
+    def seed(self, base, *, username, scenario="demo", **_):
         person = get_user_model().objects.filter(username=username).first()
         if person is None:
             raise CommandError(f"no person {username!r}: run manage.py seed_demo first")
@@ -72,8 +74,11 @@ class Command(BaseCommand):
                 content_type__app_label="reputation", codename__in=["change_profile", "respond_review"]
             )
         )
-        dataset = json.loads(DEMO.read_text())
-        _post(base, "/_sim/reset", {"scenario": "demo"})
+        try:
+            dataset = json.loads(scenario_file(scenario).read_text())
+        except ValueError as e:
+            raise CommandError(str(e)) from e
+        _post(base, "/_sim/reset", {"scenario": scenario})
         site = Site.objects.filter(is_default_site=True).first() or Site.objects.first()
         title = dataset["business"]["title"]
         Profile.objects.filter(name=title).delete()

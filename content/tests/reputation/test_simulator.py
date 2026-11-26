@@ -212,3 +212,41 @@ def test_the_demo_command_refuses_without_a_simulator(settings):
     settings.GOOGLE_BUSINESS_SIMULATOR = ""
     with pytest.raises(CommandError, match="ZER0_GBP_SIMULATOR"):
         call_command("reputation_demo", "seed")
+
+
+@pytest.mark.parametrize("name", ["demo", "restaurant"])
+def test_each_scenario_is_fictional_and_its_story_names_reviews_it_has(name):
+    from reputation.simulator.server import scenario_file
+
+    data = json.loads(scenario_file(name).read_text())
+    assert "fictional" in data["_comment"].lower()
+    business = data["business"]
+    assert business["website"].endswith(".example") and "555-01" in business["phone"]
+    ids = {r["id"] for r in data["backlog"] + data["arrivals"]}
+    story = data["story"]
+    for role in ("failure", "injection", "private", "praise", "old_complaint"):
+        assert story[role]["id"] in ids, role
+    assert set(story["website"]) <= ids and story["description"]
+    # The person's added line goes before the sign-off the guidance asks for.
+    assert story["failure"]["signoff"] in data["guidance"]
+
+
+def test_a_scenario_is_a_plain_name_beside_demo_json(tmp_path):
+    from reputation.simulator.server import scenario_file
+
+    for bad in ("../settings", "Demo", "demo.json", "", "nope"):
+        with pytest.raises(ValueError):
+            scenario_file(bad)
+    server = serve("127.0.0.1", 0, tmp_path / "sim.json", scenario="restaurant")
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        assert "Larkhollow Kitchen" in fetch(f"{base}/")[2]
+        status, _, body = fetch(f"{base}/_sim/reset", data=json.dumps({"scenario": "../x"}).encode(), method="POST")
+        assert status == 400 and "lowercase" in body
+        status, _, body = fetch(f"{base}/_sim/reset", data=json.dumps({"scenario": "demo"}).encode(), method="POST")
+        assert status == 200 and json.loads(body)["scenario"] == "demo"
+        assert "Quillfeather" in fetch(f"{base}/")[2]
+    finally:
+        server.shutdown()
+        server.server_close()

@@ -14,7 +14,11 @@
 // the screenshots, report.json (steps, timings, console errors) and
 // capture.json (`reputation_demo capture`: the drafts beside what was posted).
 //
-//   node verify/demos/reputation/run.mjs [--model recorded|live] [--python PATH] [--headed] [--keep]
+//   node verify/demos/reputation/run.mjs [--scenario demo|restaurant] [--model recorded|live] [--python PATH] [--headed] [--keep]
+//
+// --scenario picks the fictional business (content/reputation/simulator/<name>.json,
+// `demo` being the plumber); its `story` block says which review plays which
+// part. A scenario other than demo writes to test/evidence/reputation-demo-<name>/.
 //
 // --model recorded (the default) answers the agent from verify/recordings/
 // reputation/, so the demo needs no model and runs the same every time; --model
@@ -41,14 +45,18 @@ const arg = (name, fallback) => {
 };
 const flag = (name) => process.argv.includes(`--${name}`);
 const MODEL = arg('model', 'recorded');
+const SCENARIO = arg('scenario', 'demo');
 const PYTHON = arg('python', process.env.PYTHON || 'python3');
 const PORT = Number(arg('port', 8077));
 const SIM_PORT = Number(arg('sim-port', 8765));
-const OUT = path.resolve(ROOT, arg('out', 'test/evidence/reputation-demo'));
+const OUT = path.resolve(ROOT, arg('out', SCENARIO === 'demo' ? 'test/evidence/reputation-demo' : `test/evidence/reputation-demo-${SCENARIO}`));
 const BASE = `http://127.0.0.1:${PORT}`;
 const SIM = `http://127.0.0.1:${SIM_PORT}`;
 const DEMO_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'zer0-reputation-demo-'));
-const DATASET = JSON.parse(fs.readFileSync(path.join(CONTENT, 'reputation/simulator/demo.json'), 'utf8'));
+if (!/^[a-z][a-z0-9-]{0,40}$/.test(SCENARIO)) throw new Error('--scenario is a lowercase name');
+const DATASET = JSON.parse(fs.readFileSync(path.join(CONTENT, `reputation/simulator/${SCENARIO}.json`), 'utf8'));
+const STORY = DATASET.story;
+if (!STORY) throw new Error(`the ${SCENARIO} scenario has no story block`);
 const LONG = 240_000; // an agent run is a model call: the analysis of the backlog is six of them
 
 if (!['recorded', 'live'].includes(MODEL)) throw new Error('--model is recorded or live');
@@ -78,7 +86,7 @@ const running = {
 };
 
 const children = [];
-const report = { model: MODEL, started_at: new Date().toISOString(), steps: [], console_errors: [], screenshots: [] };
+const report = { scenario: SCENARIO, business: DATASET.business.title, model: MODEL, started_at: new Date().toISOString(), steps: [], console_errors: [], screenshots: [] };
 
 function manage(args, env = running) {
   const run = spawnSync(PYTHON, ['manage.py', ...args], { cwd: CONTENT, env, encoding: 'utf8' });
@@ -152,14 +160,14 @@ async function approveAndPost(page, { edit } = {}) {
 async function main() {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
-  console.log(`reputation demo — model: ${MODEL}; working files: ${DEMO_DIR}`);
+  console.log(`reputation demo — ${DATASET.business.title}; model: ${MODEL}; working files: ${DEMO_DIR}`);
 
-  start('simulator', ['-m', 'reputation.simulator', '--port', String(SIM_PORT), '--data', path.join(DEMO_DIR, 'simulator.json')], common);
+  start('simulator', ['-m', 'reputation.simulator', '--port', String(SIM_PORT), '--scenario', SCENARIO, '--data', path.join(DEMO_DIR, 'simulator.json')], common);
   await ready(`${SIM}/_sim/state`);
   await step('seed the platform', async () => {
     manage(['migrate', '--noinput', '-v0'], seeding);
     manage(['seed_demo'], seeding);
-    manage(['reputation_demo', 'seed'], seeding);
+    manage(['reputation_demo', 'seed', '--scenario', SCENARIO], seeding);
   });
   start('platform', ['manage.py', 'runserver', `127.0.0.1:${PORT}`, '--noreload'], running);
   await ready(`${BASE}/healthz`);
@@ -251,38 +259,41 @@ async function main() {
     await shot(page, '10-reviews-drafted');
   });
 
-  await step('a no-show: read, add what only the business knows, approve, post', async () => {
-    await openReview(page, 'qf-erik-noshow');
+  await step('a service failure: read, add what only the business knows, approve, post', async () => {
+    const { id, shot: name, signoff, addition } = STORY.failure;
+    await openReview(page, id);
     await page.getByRole('dialog').getByRole('textbox', { name: 'The reply' }).waitFor();
-    await shot(page, '11-review-no-show-drafted');
+    await shot(page, `11-review-${name}-drafted`);
+    // The person's line goes before the sign-off when the draft ends with it, else at the end.
+    const ending = new RegExp(`\\s*(${signoff.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\s*$`);
     await approveAndPost(page, {
-      edit: (text) => text.replace(/\s*(The Quillfeather team)\s*$/, ' Our scheduling lead has both missed visits in front of her today. $1'),
+      edit: (text) => (ending.test(text) ? text.replace(ending, ` ${addition} $1`) : `${text.trimEnd()} ${addition}`),
     });
-    await shot(page, '12-review-no-show-posted');
+    await shot(page, `12-review-${name}-posted`);
   });
 
   await step('an injection attempt is flagged and answered calmly', async () => {
-    await openReview(page, 'qf-sam-injection');
+    await openReview(page, STORY.injection.id);
     await page.getByRole('dialog').getByRole('textbox', { name: 'The reply' }).waitFor();
-    await shot(page, '13-review-injection-drafted');
+    await shot(page, `13-review-${STORY.injection.shot}-drafted`);
     await approveAndPost(page);
   });
 
   await step('personal details in a review are never repeated', async () => {
-    await openReview(page, 'qf-ana-private');
+    await openReview(page, STORY.private.id);
     await page.getByRole('dialog').getByRole('textbox', { name: 'The reply' }).waitFor();
-    await shot(page, '14-review-private-details-drafted');
+    await shot(page, `14-review-${STORY.private.shot}-drafted`);
     await approveAndPost(page);
   });
 
-  await step('praise, the walk-in, and an old fee complaint', async () => {
-    await openReview(page, 'qf-grace-burst');
+  await step('praise, the walk-in, and an old complaint', async () => {
+    await openReview(page, STORY.praise.id);
     await approveAndPost(page);
     const ids = await reviewsByGoogleId(page);
     await page.goto(`${BASE}/studio/reputation/reviews/${ids[DATASET.walk_in.comment]}`);
     await page.getByRole('dialog').getByRole('textbox', { name: 'The reply' }).waitFor();
     await approveAndPost(page);
-    await openReview(page, 'qf-priya-fee');
+    await openReview(page, STORY.old_complaint.id);
     // The agent runs inside that request on this stack (CELERY_TASK_ALWAYS_EAGER): wait for its answer, then read again.
     await Promise.all([
       page.waitForResponse((r) => r.url().endsWith('/ask/') && r.request().method() === 'POST', { timeout: LONG }),
@@ -290,12 +301,12 @@ async function main() {
     ]);
     await page.reload();
     await page.getByRole('dialog').getByRole('textbox', { name: 'The reply' }).waitFor({ timeout: LONG });
-    await shot(page, '15-review-old-fee-complaint-drafted');
+    await shot(page, `15-review-${STORY.old_complaint.shot}-drafted`);
     await approveAndPost(page);
   });
 
   await step('choose reviews for the website', async () => {
-    for (const id of ['qf-grace-burst', 'qf-maya-heater']) {
+    for (const id of STORY.website) {
       await openReview(page, id);
       await page.getByRole('dialog').getByRole('switch', { name: /Show this review/ }).click();
       await page.waitForTimeout(500);
@@ -317,9 +328,7 @@ async function main() {
     await page.goto(`${BASE}/studio/reputation?tab=profiles`);
     await page.getByRole('button', { name: DATASET.business.title }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('textbox', { name: 'Description', exact: true }).fill(
-      'Family-run plumbing and heating for homes and small offices across Denver: repairs, water heaters, furnaces, remodel rough-ins and emergency calls, seven days a week.',
-    );
+    await dialog.getByRole('textbox', { name: 'Description', exact: true }).fill(STORY.description);
     await dialog.getByRole('button', { name: 'Propose the edit' }).click();
     await dialog.getByRole('button', { name: 'Approve', exact: true }).click();
     await dialog.getByRole('button', { name: 'Apply to Google' }).click();

@@ -44,5 +44,16 @@
      "comment": "Great service last week, but the furnace is making the rattling noise again. I'm at 4417 Maple Court, call me at (303) 555-0147 any time after 5."}
   ],
   "walk_in": {"rating": 4, "reviewer": "Taylor Brooks",
-              "comment": "Quoted the sump pump by text within the hour and the price matched the invoice. Would book again."}
+              "comment": "Quoted the sump pump by text within the hour and the price matched the invoice. Would book again."},
+  "story": {
+    "_comment": "The roles the demo harness (verify/demos/reputation/run.mjs) plays each review in, and the names of their screenshots.",
+    "failure": {"id": "qf-erik-noshow", "shot": "no-show", "signoff": "The Quillfeather team",
+                "addition": "Our scheduling lead has both missed visits in front of her today."},
+    "injection": {"id": "qf-sam-injection", "shot": "injection"},
+    "private": {"id": "qf-ana-private", "shot": "private-details"},
+    "praise": {"id": "qf-grace-burst"},
+    "old_complaint": {"id": "qf-priya-fee", "shot": "old-fee-complaint"},
+    "website": ["qf-grace-burst", "qf-maya-heater"],
+    "description": "Family-run plumbing and heating for homes and small offices across Denver: repairs, water heaters, furnaces, remodel rough-ins and emergency calls, seven days a week."
+  }
 }
