@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"positive\",\"topics\":[\"rating only\"],\"summary\":\"The customer left a 5-star rating with no written comment.\",\"needs_attention\":false,\"language\":\"en\",\"reply\":\"\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 187,
+    "cost_usd": "0.0020789",
+    "model": "claude-sonnet-5-5"
+  }
+}

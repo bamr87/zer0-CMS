@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"positive\",\"topics\":[\"professionalism\",\"punctuality\",\"communication\",\"pricing\"],\"summary\":\"Luis praises the team as very professional, saying they arrived on time, explained everything patiently and charged a fair price.\",\"needs_attention\":false,\"language\":\"es\",\"reply\":\"\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 222,
+    "cost_usd": "0.0024319000000000003",
+    "model": "claude-sonnet-5-5"
+  }
+}

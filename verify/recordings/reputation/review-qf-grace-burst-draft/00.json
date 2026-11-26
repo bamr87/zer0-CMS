@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"positive\",\"topics\":[\"emergency response\",\"response time\",\"burst pipe repair\",\"availability\"],\"summary\":\"Grace praised the team for answering a late Sunday night burst pipe call, arriving within 40 minutes, and shutting off the water and patching the pipe before midnight.\",\"needs_attention\":false,\"language\":\"en\",\"reply\":\"Thank you, Grace. A burst pipe late on a Sunday night is stressful, and we're glad we could pick up, get to you quickly and stop the water. We appreciate you taking the time to share this with us.\\n\\nThe Quillfeather team\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 318,
+    "cost_usd": "0.0033935",
+    "model": "claude-sonnet-5-5"
+  }
+}

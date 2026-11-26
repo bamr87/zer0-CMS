@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"positive\",\"topics\":[\"quote speed\",\"pricing accuracy\",\"sump pump\",\"rebooking\"],\"summary\":\"The customer got a text quote for a sump pump within the hour, found the final invoice matched it, and would book again.\",\"needs_attention\":false,\"language\":\"en\",\"reply\":\"Thank you, Taylor. We're glad the text quote reached you quickly and that the invoice matched it. Clear, accurate pricing matters to us, and we appreciate you saying so. We would be happy to help again with your next plumbing or heating need.\\n\\nThe Quillfeather team\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 312,
+    "cost_usd": "0.0033309",
+    "model": "claude-sonnet-5-5"
+  }
+}

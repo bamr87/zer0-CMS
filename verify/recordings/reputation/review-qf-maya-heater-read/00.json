@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"positive\",\"topics\":[\"water heater replacement\",\"speed of service\",\"quote clarity\",\"workmanship\",\"old tank removal\"],\"summary\":\"Maya praised the next-day water heater replacement, the clear quote, the tidy work and the removal of the old tank.\",\"needs_attention\":false,\"language\":\"en\",\"reply\":\"\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 236,
+    "cost_usd": "0.0025753",
+    "model": "claude-sonnet-5-5"
+  }
+}

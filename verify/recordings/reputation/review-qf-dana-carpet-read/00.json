@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"mixed\",\"topics\":[\"repair speed\",\"carpet mess\",\"cleanliness\",\"drop cloth\"],\"summary\":\"Dana said the kitchen leak was fixed quickly, but the technician left muddy footprints on a new carpet that took an afternoon to clean.\",\"needs_attention\":true,\"language\":\"en\",\"reply\":\"\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 240,
+    "cost_usd": "0.0026135000000000004",
+    "model": "claude-sonnet-5-5"
+  }
+}
