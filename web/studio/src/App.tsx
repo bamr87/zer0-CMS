@@ -19,6 +19,7 @@ import {
   Overview,
   PageEditor,
   PageList,
+  Reputation,
   ResearchWorkspace,
   shortId,
   SitesWorkspace,
@@ -104,6 +105,12 @@ export function pathFor(to: Destination): string {
       return `/distribution/posts/${to.id}`;
     case 'channel':
       return `/distribution/channels/${to.id}`;
+    case 'reputation':
+      return to.tab && to.tab !== 'reviews' ? `/reputation?tab=${to.tab}` : '/reputation';
+    case 'reputation-review':
+      return `/reputation/reviews/${to.id}`;
+    case 'reputation-profile':
+      return `/reputation/profiles/${to.id}`;
     case 'automation':
       return `/ai/automations/${to.id ?? 'new'}`;
     case 'aieo':
@@ -161,6 +168,9 @@ export function App({ api, stream, auth = browserAuth, leave }: { api: ApiClient
                 <Route path="distribution" element={<DistributionArea />} />
                 <Route path="distribution/posts/:post" element={<DistributionArea />} />
                 <Route path="distribution/channels/:channel" element={<DistributionArea />} />
+                <Route path="reputation" element={<ReputationArea />} />
+                <Route path="reputation/reviews/:review" element={<ReputationArea />} />
+                <Route path="reputation/profiles/:profile" element={<ReputationArea />} />
                 <Route path="sites/aieo/:section?" element={<Aieo />} />
                 <Route path="account/provider/callback" element={<ProviderReturn />} />
                 <Route path="account/:section?" element={<Account />} />
@@ -359,6 +369,20 @@ function DistributionArea() {
   return (
     <Section title="Distribution">
       <Distribution siteId={siteId} tab={tab} postId={post} channelId={channel} connecting={params.get('connecting') === '1'} />
+    </Section>
+  );
+}
+
+const REPUTATION_TABS = ['reviews', 'insights', 'profiles'] as const;
+
+function ReputationArea() {
+  const { siteId } = useSite();
+  const { review, profile } = useParams();
+  const [params] = useSearchParams();
+  const tab = REPUTATION_TABS.find((t) => t === params.get('tab'));
+  return (
+    <Section title="Reputation">
+      <Reputation siteId={siteId} tab={tab} reviewId={review} profileId={profile} connecting={params.get('connecting') === '1'} />
     </Section>
   );
 }

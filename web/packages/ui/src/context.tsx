@@ -14,6 +14,8 @@ import type { AuthHost } from './account/allauth';
 export type AiSection = 'runs' | 'assistants' | 'pipelines' | 'schemas' | 'conversations' | 'providers' | 'models' | 'automations';
 /** A tab of the Distribution area (G5). */
 export type DistributionTab = 'queue' | 'channels' | 'ledger' | 'statistics';
+/** A tab of the Reputation area: a site's Google Business Profile. */
+export type ReputationTab = 'reviews' | 'insights' | 'profiles';
 
 /** A tab of the Outbox desk (ADR 0007): the belt, arena trials, the claim desk. */
 export type OutboxTab = 'belt' | 'trials' | 'claims';
@@ -53,6 +55,10 @@ export type Destination =
   | { to: 'distribution'; tab?: DistributionTab }
   | { to: 'distribution-post'; id: string }
   | { to: 'channel'; id: string }
+  // Reputation: the area, a review, a Google Business Profile.
+  | { to: 'reputation'; tab?: ReputationTab }
+  | { to: 'reputation-review'; id: string }
+  | { to: 'reputation-profile'; id: string }
   // Automations (G16), under the AI area; one without an id is a new one.
   | { to: 'automation'; id?: string }
   // The AIEO workspace (G7), under Sites.
