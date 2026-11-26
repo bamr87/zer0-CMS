@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"positive\",\"topics\":[\"private event\",\"service\",\"staff\",\"menu personalization\",\"pacing\"],\"summary\":\"Priya hosted her mother's 70th birthday for twelve in the back room and praised the personalized printed menu, the well-paced courses, and server Jess's flawless service.\",\"needs_attention\":false,\"language\":\"en\",\"reply\":\"Thank you, Priya. We're delighted we could be part of your mom's 70th. The personalized menu and the pacing of the courses were meant to make the evening feel special, and we'll pass your kind words on to Jess, who will be glad to hear how smoothly the night went for your group of twelve. Warm wishes to your mom.\\n\\nThe Larkhollow Kitchen crew\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 363,
+    "cost_usd": "0.0079413",
+    "model": "claude-sonnet-5-5"
+  }
+}

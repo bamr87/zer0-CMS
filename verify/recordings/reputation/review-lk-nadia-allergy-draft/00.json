@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"mixed\",\"topics\":[\"allergy information\",\"peanut allergy\",\"fries\",\"staff knowledge\",\"dinner\"],\"summary\":\"Nadia enjoyed her dinner, but staff could not say what oil the fries are cooked in, so her son with a severe peanut allergy skipped them, and she wants a real answer before returning.\",\"needs_attention\":true,\"language\":\"en\",\"reply\":\"Thank you for the review, Nadia, and we're glad you enjoyed your dinner. We're sorry nobody could answer your question about the fries at the table. For any allergy question, we'd like the manager to go through the ingredients with you directly. Please call the restaurant at (303) 555-0130 and ask for the manager on duty.\\n\\nThe Larkhollow Kitchen crew\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 376,
+    "cost_usd": "0.0081793",
+    "model": "claude-sonnet-5-5"
+  }
+}
