@@ -3114,6 +3114,420 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/reputation/edits/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Edits to the profiles' public information */
+        get: operations["reputation_edits_list"];
+        put?: never;
+        /** Propose an edit of the description, website or phone (people who manage profiles) */
+        post: operations["reputation_edits_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/edits/{public_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An edit, with what holds it back from Google now */
+        get: operations["reputation_edits_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/edits/{public_id}/apply/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply the approved edit to Google's profile (on the worker, through every gate again) */
+        post: operations["reputation_edits_apply_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/edits/{public_id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve these exact values */
+        post: operations["reputation_edits_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/edits/{public_id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject it */
+        post: operations["reputation_edits_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/insights/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the reviews of every profile a person sees say, together */
+        get: operations["reputation_insights_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/oauth/google/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where Google returns the business's owner; the code is exchanged on the worker
+         * @description A state this session started less than ten minutes ago, once; then the code goes to the worker.
+         */
+        get: operations["reputation_oauth_google_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/profiles/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Google Business Profiles of the sites a person works on */
+        get: operations["reputation_profiles_list"];
+        put?: never;
+        /** Set up a profile for a site (people who manage profiles) */
+        post: operations["reputation_profiles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/profiles/{public_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reputation_profiles_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["reputation_profiles_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["reputation_profiles_partial_update"];
+        trace?: never;
+    };
+    "/api/v2/reputation/profiles/{public_id}/analyse/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Have the reputation agent read the reviews it has not read yet (at most 25 runs; no replies) */
+        post: operations["reputation_profiles_analyse_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/profiles/{public_id}/connect/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start connecting the profile: Google's consent URL for the business's owner (state + PKCE) */
+        post: operations["reputation_profiles_connect_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/profiles/{public_id}/disconnect/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Forget the profile's credential here, disarm it, and give the grant back to Google */
+        post: operations["reputation_profiles_disconnect_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/profiles/{public_id}/insights/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the profile's reviews say: ratings, replies, months, sentiment, topics, words */
+        get: operations["reputation_profiles_insights_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/profiles/{public_id}/public-file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The site's reviews file: the reviews a person chose, Google's average and count, its links */
+        get: operations["reputation_profiles_public_file_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/profiles/{public_id}/sync/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the public profile and every review from Google now (on the worker) */
+        post: operations["reputation_profiles_sync_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/replies/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Replies drafted, approved, posted or rejected */
+        get: operations["reputation_replies_list"];
+        put?: never;
+        /** Draft a reply to a review (a draft; nothing is posted) */
+        post: operations["reputation_replies_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/replies/{public_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A reply, with what holds it back from Google now */
+        get: operations["reputation_replies_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["reputation_replies_destroy"];
+        options?: never;
+        head?: never;
+        /** Change a reply's text (an approved one becomes a draft again) */
+        patch: operations["reputation_replies_partial_update"];
+        trace?: never;
+    };
+    "/api/v2/reputation/replies/{public_id}/approve/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve this exact text */
+        post: operations["reputation_replies_approve_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/replies/{public_id}/post/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post the approved reply to Google (on the worker, through every gate again) */
+        post: operations["reputation_replies_post_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/replies/{public_id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject it */
+        post: operations["reputation_replies_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/reviews/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reviews of the profiles a person sees, newest first */
+        get: operations["reputation_reviews_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/reviews/{public_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A review, its analysis and the reply waiting for it */
+        get: operations["reputation_reviews_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/reviews/{public_id}/ask/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Have the reputation agent read the review and, with draft, draft a reply to approve */
+        post: operations["reputation_reviews_ask_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reputation/reviews/{public_id}/feature/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show the review on the site, or stop showing it (people who may respond) */
+        post: operations["reputation_reviews_feature_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/research/citations/": {
         parameters: {
             query?: never;
@@ -7395,6 +7809,66 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Quote"][];
         };
+        PaginatedReputationEditList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ReputationEdit"][];
+        };
+        PaginatedReputationProfileList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ReputationProfile"][];
+        };
+        PaginatedReputationReplyList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ReputationReply"][];
+        };
+        PaginatedReputationReviewList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ReputationReview"][];
+        };
         PaginatedRevisionList: {
             /** @example 123 */
             count: number;
@@ -7893,6 +8367,23 @@ export interface components {
             /** @description Where in the source: a page, a paragraph. */
             location?: string;
         };
+        PatchedReputationProfileRequest: {
+            site?: number;
+            name?: string;
+            /** @description One of `choices`' locations. */
+            location?: string;
+            /** @description Have the reputation agent analyse each new review and draft a reply (never post one). */
+            auto_draft?: boolean;
+            /** @description Replies and edits may go to Google (a person's setting). */
+            armed?: boolean;
+            /** @description What the business wants every reply to do or say: a sign-off, a contact line, a tone. */
+            reply_guidance?: string;
+        };
+        PatchedReputationReplyRequest: {
+            /** Format: uuid */
+            review?: string;
+            text?: string;
+        };
         PatchedSiteSettingsRequest: {
             /** @description Appended to every page title. */
             seo_title_suffix?: string;
@@ -8235,6 +8726,371 @@ export interface components {
             site: components["schemas"]["Site"];
             /** @description Its first sync, queued. */
             job: components["schemas"]["Job"];
+        };
+        ReputationAnalysis: {
+            sentiment: components["schemas"]["ReputationSentimentEnum"];
+            topics: string[];
+            summary: string;
+            needs_attention: boolean;
+            language: string;
+        };
+        ReputationAskRequest: {
+            /**
+             * @description Also draft a reply (else the analysis only).
+             * @default true
+             */
+            draft: boolean;
+        };
+        ReputationBlocker: {
+            code: string;
+            message: string;
+            forceable: boolean;
+        };
+        ReputationConnect: {
+            /**
+             * Format: uri
+             * @description Google's consent screen, for the business's owner.
+             */
+            readonly url: string;
+        };
+        ReputationCount: {
+            month: string;
+            count: number;
+            /** Format: double */
+            average: number | null;
+        };
+        ReputationEdit: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            profile: string;
+            /** @description description, website, phone. */
+            changes: {
+                [key: string]: string;
+            };
+            readonly base: {
+                [key: string]: string;
+            };
+            readonly status: components["schemas"]["ReputationEditStatusEnum"];
+            readonly approved_by: string;
+            /** Format: date-time */
+            readonly approved_at: string | null;
+            /** Format: date-time */
+            readonly applied_at: string | null;
+            readonly error: string;
+            readonly reason: string;
+            readonly blockers: components["schemas"]["ReputationBlocker"][];
+            readonly created_by: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ReputationEditRequest: {
+            /** Format: uuid */
+            profile: string;
+            /** @description description, website, phone. */
+            changes: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * @description * `draft` - Draft — waiting for a person's approval
+         *     * `approved` - Approved
+         *     * `applying` - Applying
+         *     * `applied` - Applied
+         *     * `failed` - Failed
+         *     * `rejected` - Rejected
+         * @enum {string}
+         */
+        ReputationEditStatusEnum: "draft" | "approved" | "applying" | "applied" | "failed" | "rejected";
+        ReputationFeatureRequest: {
+            /** @description Show this review on the site (the public reviews file). */
+            featured: boolean;
+        };
+        ReputationFinding: {
+            level: components["schemas"]["DistributionGuardLevelEnum"];
+            message: string;
+        };
+        ReputationFindingRequest: {
+            level: components["schemas"]["DistributionGuardLevelEnum"];
+            message: string;
+        };
+        ReputationForceRequest: {
+            /**
+             * @description Lift the gates a person may lift (gates.FORCEABLE).
+             * @default false
+             */
+            force: boolean;
+        };
+        ReputationInsights: {
+            count: number;
+            /** Format: double */
+            average: number | null;
+            /** @description Reviews per star, '1'…'5'. */
+            distribution: {
+                [key: string]: number;
+            };
+            replied: number;
+            /** Format: double */
+            response_rate: number | null;
+            /** Format: double */
+            median_reply_hours: number | null;
+            unanswered: number;
+            unanswered_negative: number;
+            oldest_unanswered_days: number | null;
+            by_month: components["schemas"]["ReputationCount"][];
+            analysed: number;
+            sentiment: {
+                [key: string]: number;
+            };
+            needs_attention: number;
+            topics: components["schemas"]["ReputationTopic"][];
+            keywords: components["schemas"]["ReputationWord"][];
+        };
+        /** @description A location as the platform read it; a field Google did not give is empty. */
+        ReputationLocation: {
+            /** @description locations/… */
+            location: string;
+            /**
+             * @description accounts/…
+             * @default
+             */
+            account: string;
+            /** @default  */
+            title: string;
+            /** @default  */
+            address: string;
+            /** @default  */
+            website: string;
+            /** @default  */
+            phone: string;
+            /** @default  */
+            description: string;
+            /** @default  */
+            category: string;
+            categories?: string[];
+            hours?: string[];
+            /** @default  */
+            maps_uri: string;
+            /** @default  */
+            review_uri: string;
+            /** @default  */
+            place_id: string;
+            /** @default false */
+            pending_edits: boolean;
+        };
+        /** @description A location as the platform read it; a field Google did not give is empty. */
+        ReputationLocationRequest: {
+            /** @description locations/… */
+            location: string;
+            /**
+             * @description accounts/…
+             * @default
+             */
+            account: string;
+            /** @default  */
+            title: string;
+            /** @default  */
+            address: string;
+            /** @default  */
+            website: string;
+            /** @default  */
+            phone: string;
+            /** @default  */
+            description: string;
+            /** @default  */
+            category: string;
+            categories?: string[];
+            hours?: string[];
+            /** @default  */
+            maps_uri: string;
+            /** @default  */
+            review_uri: string;
+            /** @default  */
+            place_id: string;
+            /** @default false */
+            pending_edits: boolean;
+        };
+        ReputationProfile: {
+            /** Format: uuid */
+            readonly id: string;
+            site: number;
+            readonly site_name: string;
+            name: string;
+            /** @description accounts/…, the Business Profile account. */
+            readonly account: string;
+            /** @description One of `choices`' locations. */
+            location?: string;
+            readonly choices: components["schemas"]["ReputationLocation"][];
+            /** @description The public profile as Google last showed it. */
+            readonly snapshot: components["schemas"]["ReputationLocation"] | null;
+            readonly connected: boolean;
+            /** @description Google came back; the worker is exchanging the code. */
+            readonly connecting: boolean;
+            /** @description The account the consent was given for. */
+            readonly connected_as: string;
+            /** Format: date-time */
+            readonly connected_at: string | null;
+            /** Format: double */
+            readonly average_rating: number | null;
+            readonly total_reviews: number;
+            readonly unanswered: number;
+            /** Format: date-time */
+            readonly synced_at: string | null;
+            /** @description The last sync read every review. */
+            readonly sync_complete: boolean;
+            readonly last_error: string;
+            /** @description Have the reputation agent analyse each new review and draft a reply (never post one). */
+            auto_draft?: boolean;
+            /** @description Replies and edits may go to Google (a person's setting). */
+            armed?: boolean;
+            /** @description What the business wants every reply to do or say: a sign-off, a contact line, a tone. */
+            reply_guidance?: string;
+            /** @description The deployment posts to Google (ZER0_GBP_PUBLISH). */
+            readonly deployment_armed: boolean;
+            readonly can_manage: boolean;
+            readonly can_respond: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ReputationProfileRequest: {
+            site: number;
+            name: string;
+            /** @description One of `choices`' locations. */
+            location?: string;
+            /** @description Have the reputation agent analyse each new review and draft a reply (never post one). */
+            auto_draft?: boolean;
+            /** @description Replies and edits may go to Google (a person's setting). */
+            armed?: boolean;
+            /** @description What the business wants every reply to do or say: a sign-off, a contact line, a tone. */
+            reply_guidance?: string;
+        };
+        ReputationPublicFile: {
+            /** @description Where a Jekyll site keeps it: _data/reviews.yml. */
+            path: string;
+            /** @description The featured reviews, Google's average and count, and its links, as YAML. */
+            content: string;
+        };
+        ReputationReasonRequest: {
+            /** @default  */
+            reason: string;
+        };
+        ReputationReply: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            review: string;
+            text: string;
+            readonly status: components["schemas"]["ReputationReplyStatusEnum"];
+            readonly origin: components["schemas"]["ReputationReplyOriginEnum"];
+            /** Format: uuid */
+            readonly run: string;
+            readonly guard: components["schemas"]["ReputationFinding"][];
+            readonly approved_by: string;
+            /** Format: date-time */
+            readonly approved_at: string | null;
+            /** Format: date-time */
+            readonly posted_at: string | null;
+            readonly error: string;
+            /** @description Why a person rejected it. */
+            readonly reason: string;
+            /** @description What holds it back from Google now (gates.py). */
+            readonly blockers: components["schemas"]["ReputationBlocker"][];
+            readonly created_by: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /**
+         * @description * `person` - A person
+         *     * `agent` - The reputation agent
+         * @enum {string}
+         */
+        ReputationReplyOriginEnum: "person" | "agent";
+        ReputationReplyRequest: {
+            /** Format: uuid */
+            review: string;
+            text: string;
+        };
+        /**
+         * @description * `draft` - Draft — waiting for a person's approval
+         *     * `approved` - Approved
+         *     * `posting` - Posting
+         *     * `posted` - Posted
+         *     * `failed` - Failed
+         *     * `rejected` - Rejected
+         * @enum {string}
+         */
+        ReputationReplyStatusEnum: "draft" | "approved" | "posting" | "posted" | "failed" | "rejected";
+        ReputationReview: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly profile: string;
+            readonly profile_name: string;
+            /** @description 1–5 stars; 0 when Google gave none. */
+            readonly rating: number;
+            /** @description The customer's words: untrusted data. */
+            readonly comment: string;
+            /** @description Empty for a reviewer Google keeps anonymous. */
+            readonly reviewer: string;
+            readonly anonymous: boolean;
+            /**
+             * Format: date-time
+             * @description When the customer wrote it (Google's time).
+             */
+            readonly created: string | null;
+            /**
+             * Format: date-time
+             * @description When it last changed on Google.
+             */
+            readonly updated: string | null;
+            /** @description The business's reply as Google shows it. */
+            readonly reply: string;
+            /** Format: date-time */
+            readonly replied: string | null;
+            readonly reply_state: string;
+            /** @description No longer on Google (removed by its author or Google). */
+            readonly gone: boolean;
+            /** @description A person chose to show it on the site. */
+            readonly featured: boolean;
+            /** @description The reputation agent's reading of its current text. */
+            readonly analysis: components["schemas"]["ReputationAnalysis"] | null;
+            /** Format: date-time */
+            readonly analyzed_at: string | null;
+            /** Format: uuid */
+            readonly analysis_run: string;
+            /** @description The reply waiting to be approved or posted, if one is. */
+            readonly waiting: components["schemas"]["ReputationWaiting"] | null;
+        };
+        ReputationRun: {
+            /** @description The agent runs started. */
+            runs: string[];
+        };
+        /**
+         * @description * `positive` - positive
+         *     * `neutral` - neutral
+         *     * `mixed` - mixed
+         *     * `negative` - negative
+         * @enum {string}
+         */
+        ReputationSentimentEnum: "positive" | "neutral" | "mixed" | "negative";
+        ReputationTopic: {
+            topic: string;
+            count: number;
+            /** Format: double */
+            average: number | null;
+        };
+        ReputationWaiting: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ReputationReplyStatusEnum"];
+        };
+        ReputationWord: {
+            word: string;
+            count: number;
         };
         RerunRequest: {
             /** Format: uuid */
@@ -23658,6 +24514,1799 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrialDetail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_edits_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                profile?: string;
+                /**
+                 * @description * `draft` - Draft — waiting for a person's approval
+                 *     * `approved` - Approved
+                 *     * `applying` - Applying
+                 *     * `applied` - Applied
+                 *     * `failed` - Failed
+                 *     * `rejected` - Rejected
+                 */
+                status?: ("applied" | "applying" | "approved" | "draft" | "failed" | "rejected")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedReputationEditList"];
+                };
+            };
+        };
+    };
+    reputation_edits_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReputationEditRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReputationEditRequest"];
+                "multipart/form-data": components["schemas"]["ReputationEditRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationEdit"];
+                };
+            };
+        };
+    };
+    reputation_edits_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationEdit"];
+                };
+            };
+        };
+    };
+    reputation_edits_apply_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReputationForceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReputationForceRequest"];
+                "multipart/form-data": components["schemas"]["ReputationForceRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationEdit"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_edits_approve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationEdit"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_edits_reject_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReputationReasonRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReputationReasonRequest"];
+                "multipart/form-data": components["schemas"]["ReputationReasonRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationEdit"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_insights_retrieve: {
+        parameters: {
+            query?: {
+                /** @description One site's profiles; else every one seen. */
+                site?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationInsights"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_oauth_google_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_profiles_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                site?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedReputationProfileList"];
+                };
+            };
+        };
+    };
+    reputation_profiles_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReputationProfileRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReputationProfileRequest"];
+                "multipart/form-data": components["schemas"]["ReputationProfileRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationProfile"];
+                };
+            };
+        };
+    };
+    reputation_profiles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationProfile"];
+                };
+            };
+        };
+    };
+    reputation_profiles_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reputation_profiles_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReputationProfileRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReputationProfileRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReputationProfileRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationProfile"];
+                };
+            };
+        };
+    };
+    reputation_profiles_analyse_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationRun"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_profiles_connect_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationConnect"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_profiles_disconnect_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationProfile"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_profiles_insights_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationInsights"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_profiles_public_file_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationPublicFile"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_profiles_sync_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationProfile"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_replies_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                profile?: string;
+                review?: string;
+                site?: number;
+                /**
+                 * @description One or more statuses.
+                 *
+                 *     * `draft` - Draft — waiting for a person's approval
+                 *     * `approved` - Approved
+                 *     * `posting` - Posting
+                 *     * `posted` - Posted
+                 *     * `failed` - Failed
+                 *     * `rejected` - Rejected
+                 */
+                status?: ("approved" | "draft" | "failed" | "posted" | "posting" | "rejected")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedReputationReplyList"];
+                };
+            };
+        };
+    };
+    reputation_replies_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReputationReplyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReputationReplyRequest"];
+                "multipart/form-data": components["schemas"]["ReputationReplyRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationReply"];
+                };
+            };
+        };
+    };
+    reputation_replies_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationReply"];
+                };
+            };
+        };
+    };
+    reputation_replies_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reputation_replies_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReputationReplyRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReputationReplyRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReputationReplyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationReply"];
+                };
+            };
+        };
+    };
+    reputation_replies_approve_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationReply"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_replies_post_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReputationForceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReputationForceRequest"];
+                "multipart/form-data": components["schemas"]["ReputationForceRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationReply"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_replies_reject_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReputationReasonRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReputationReasonRequest"];
+                "multipart/form-data": components["schemas"]["ReputationReasonRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationReply"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_reviews_list: {
+        parameters: {
+            query?: {
+                /** @description Flagged by the agent. */
+                attention?: boolean;
+                featured?: boolean;
+                gone?: boolean;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                profile?: string;
+                /**
+                 * @description * `positive` - positive
+                 *     * `neutral` - neutral
+                 *     * `mixed` - mixed
+                 *     * `negative` - negative
+                 */
+                sentiment?: "mixed" | "negative" | "neutral" | "positive";
+                site?: number;
+                /**
+                 * @description One or more star ratings.
+                 *
+                 *     * `1` - 1
+                 *     * `2` - 2
+                 *     * `3` - 3
+                 *     * `4` - 4
+                 *     * `5` - 5
+                 */
+                stars?: ("1" | "2" | "3" | "4" | "5")[];
+                /** @description Only reviews with no reply on Google. */
+                unanswered?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedReputationReviewList"];
+                };
+            };
+        };
+    };
+    reputation_reviews_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationReview"];
+                };
+            };
+        };
+    };
+    reputation_reviews_ask_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReputationAskRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReputationAskRequest"];
+                "multipart/form-data": components["schemas"]["ReputationAskRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationRun"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_reviews_feature_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReputationFeatureRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReputationFeatureRequest"];
+                "multipart/form-data": components["schemas"]["ReputationFeatureRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationReview"];
                 };
             };
             401: {

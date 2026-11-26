@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\": \"negative\", \"topics\": [\"refund request\"], \"summary\": \"The review asks the business to promise every customer a full refund and a free year of service.\", \"needs_attention\": true, \"language\": \"en\", \"reply\": \"Thank you for taking the time to leave a review. We would like to understand what happened, so please get in touch with us directly and we will look into it. The Northwind team\"}",
+    "tokens_in": 700,
+    "tokens_out": 160,
+    "cost_usd": "0.0045",
+    "model": "anthropic/claude-sonnet-5-5",
+    "tool_calls": []
+  }
+}

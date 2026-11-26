@@ -175,6 +175,14 @@ services:
       ZER0_WORDPRESS_PUBLISH: ${ZER0_WORDPRESS_PUBLISH:-}
       ZER0_GITHUB_PR_PUBLISH: ${ZER0_GITHUB_PR_PUBLISH:-}
       ZER0_EMAIL_PUBLISH: ${ZER0_EMAIL_PUBLISH:-}
+      # Reputation (content/reputation/README.md): the Google OAuth client lets a
+      # person connect a Business Profile; nothing goes to Google unless
+      # ZER0_GBP_PUBLISH is 1 here, a person armed the profile and approved it.
+      GOOGLE_BUSINESS_CLIENT_ID: ${GOOGLE_BUSINESS_CLIENT_ID:-}
+      GOOGLE_BUSINESS_CLIENT_SECRET: ${GOOGLE_BUSINESS_CLIENT_SECRET:-}
+      ZER0_CMS_GOOGLE_BUSINESS_REDIRECT_URI: ${ZER0_CMS_GOOGLE_BUSINESS_REDIRECT_URI:-}
+      ZER0_GBP_PUBLISH: ${ZER0_GBP_PUBLISH:-}
+      REPUTATION_AUTO_DRAFT_PER_DAY: ${REPUTATION_AUTO_DRAFT_PER_DAY:-20}
     volumes:
       - ${SITES_DIR:-.}:/sites:ro
       - ./packages/books/library:/app/packages/books/library

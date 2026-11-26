@@ -1,0 +1,403 @@
+"""The platform's reputation app end to end (`reputation/` models, services,
+API, tools, agent and consumer): a profile connected through Google's consent
+screen with a one-use state and PKCE, the code exchanged on the worker, a sync
+that keeps the public profile and every review and announces the new ones, the
+agent's analysis and draft through the registry, a reply approved by someone
+who may respond and posted by the worker only through every gate, a profile
+edit applied the same way, the insights, the site's reviews file, and who may
+see and do what.
+
+Every Google request is recorded HTTP (respx); the worker runs what a request
+queued after it commits (`worker`).
+"""
+
+import json
+from datetime import UTC, datetime
+
+import pytest
+from django.test import override_settings
+from django.urls import reverse
+
+from agents.llm import Completion, FakeLLM, use_llm
+from agents.models import AgentDefinition, AgentRun
+from agents.registry import ToolContext, ToolError, registry
+from outbox.consumers import handle_envelope
+from outbox.models import OutboxEvent
+from reputation import services
+from reputation.google import plan
+from reputation.models import Profile, ProfileEdit, Reply, Review
+
+from .conftest import (
+    ACCESS,
+    ACCOUNT,
+    APP,
+    LOCATION,
+    LOCATION_JSON,
+    LOCATION_URL,
+    REFRESH,
+    REVIEWS,
+    body_of,
+    review_json,
+    reviews_page,
+)
+
+API = "/api/v2/reputation"
+ANSWER = {
+    "sentiment": "mixed",
+    "topics": ["punctuality", "communication"],
+    "summary": "Polite technician, three hours late.",
+    "needs_attention": True,
+    "language": "en",
+    "reply": "Thank you, Dana. We are sorry we kept you waiting; please call the office at 555-0100.",
+}
+
+
+def synced(google, profile, *reviews, average=4.0):
+    google.get(LOCATION_URL).respond(200, json=LOCATION_JSON)
+    google.get(REVIEWS).respond(200, json=reviews_page(*reviews, average=average))
+    return services.sync(Profile.objects.get(pk=profile.pk))
+
+
+# ── connecting ─────────────────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_connecting_is_state_and_pkce_one_use_and_the_code_is_exchanged_on_the_worker(
+    api, worker, manager, site, google_app, google
+):
+    client = api(manager)
+    made = client.post(f"{API}/profiles/", {"site": site.pk, "name": "Northwind"}, format="json")
+    assert made.status_code == 201, made.content
+    pid = made.json()["id"]
+    url = client.post(f"{API}/profiles/{pid}/connect/").json()["url"]
+    assert url.startswith(plan.AUTHORIZE_URL) and "access_type=offline" in url
+    state = url.split("state=")[1].split("&")[0]
+
+    token = google.post("https://oauth2.googleapis.com/token").respond(
+        200, json={"access_token": ACCESS, "refresh_token": REFRESH, "expires_in": 3599, "scope": plan.SCOPE}
+    )
+    google.get(f"https://{plan.ACCOUNTS_HOST}/v1/accounts").respond(
+        200, json={"accounts": [{"name": ACCOUNT, "accountName": "Northwind"}]}
+    )
+    google.get(f"https://{plan.INFO_HOST}/v1/{ACCOUNT}/locations").respond(200, json={"locations": [LOCATION_JSON]})
+    google.get(LOCATION_URL).respond(200, json=LOCATION_JSON)
+    google.get(REVIEWS).respond(200, json=reviews_page(review_json("R1", 5, "Great work"), average=5.0))
+
+    callback = reverse("reputation-google-callback")
+    back = worker(client.get, callback, {"state": state, "code": "4/c0de"})
+    assert back.status_code == 302 and back["Location"].endswith(f"/studio/reputation/profiles/{pid}?connecting=1")
+    assert "code_verifier=" in token.calls[0].request.content.decode()
+    profile = Profile.objects.get(public_id=pid)
+    # One location to choose from: taken, and its first sync ran.
+    assert (profile.account, profile.location, profile.connected) == (ACCOUNT, LOCATION, True)
+    assert profile.credentials() == {"access_token": ACCESS, "refresh_token": REFRESH}
+    assert profile.reviews.count() == 1 and profile.average_rating == 5.0
+    # The state was spent; the credential never travels.
+    assert client.get(callback, {"state": state, "code": "again"}).status_code == 403
+    shown = client.get(f"{API}/profiles/{pid}/").json()
+    assert ACCESS not in json.dumps(shown) and REFRESH not in json.dumps(shown) and shown["connected"]
+
+
+@pytest.mark.django_db
+def test_only_a_manager_sets_up_connects_or_arms_and_a_stranger_sees_nothing(api, manager, writer, outsider, profile):
+    assert (
+        api(writer).post(f"{API}/profiles/", {"site": profile.site_id, "name": "x"}, format="json").status_code == 403
+    )
+    assert api(writer).post(f"{API}/profiles/{profile.public_id}/connect/").status_code == 403
+    assert api(writer).patch(f"{API}/profiles/{profile.public_id}/", {"armed": True}, format="json").status_code == 403
+    assert api(outsider).get(f"{API}/profiles/{profile.public_id}/").status_code == 404
+    assert api(outsider).get(f"{API}/profiles/").json()["count"] == 0
+    assert (
+        api(manager).patch(f"{API}/profiles/{profile.public_id}/", {"armed": True}, format="json").json()["armed"]
+        is True
+    )
+
+
+@pytest.mark.django_db
+def test_a_location_the_connection_does_not_manage_is_refused(api, manager, profile):
+    answer = api(manager).patch(f"{API}/profiles/{profile.public_id}/", {"location": "locations/999"}, format="json")
+    assert answer.status_code == 422
+
+
+@pytest.mark.django_db
+def test_disconnecting_forgets_the_credential_disarms_and_gives_the_grant_back(api, worker, manager, profile, google):
+    revoke = google.post("https://oauth2.googleapis.com/revoke").respond(200)
+    Profile.objects.filter(pk=profile.pk).update(armed=True)
+    shown = worker(api(manager).post, f"{API}/profiles/{profile.public_id}/disconnect/").json()
+    assert shown["connected"] is False and shown["armed"] is False
+    assert f"token={REFRESH.replace('/', '%2F')}" in revoke.calls[0].request.content.decode()
+
+
+# ── the sync and the agent ─────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_a_sync_keeps_the_profile_and_reviews_and_announces_new_ones_the_first_as_backlog(profile, google):
+    got = synced(
+        google,
+        profile,
+        review_json("R1", 5, "Great"),
+        review_json("R2", 2, "Late", reply=("Sorry", "2026-11-21T09:00:00Z")),
+    )
+    assert got == {"read": 2, "new": 2, "changed": 0, "gone": 0, "complete": True}
+    profile.refresh_from_db()
+    assert profile.snapshot["title"] == "Northwind Plumbing" and profile.average_rating == 4.0
+    events = OutboxEvent.objects.filter(type="content.review.received")
+    assert [e.data["backlog"] for e in events] == [True, True]
+    assert all("Late" not in json.dumps(e.data) for e in events)  # no customer text in a stream
+
+    google.reset()
+    got = synced(google, profile, review_json("R2", 3, "Late, but fixed it"), review_json("R3", 4, "Fine"))
+    assert got == {"read": 2, "new": 1, "changed": 1, "gone": 1, "complete": True}
+    later = [e.data for e in OutboxEvent.objects.filter(type="content.review.received") if not e.data["backlog"]]
+    assert sorted((e["new"], e["rating"]) for e in later) == [(False, 3), (True, 4)]
+    assert Review.objects.get(google_id="R1").gone
+
+
+@pytest.mark.django_db
+def test_auto_draft_runs_the_agent_for_a_new_review_only(profile, google, worker):
+    synced(google, profile, review_json("R0", 5, "Old"))  # the backlog: no drafts
+    Profile.objects.filter(pk=profile.pk).update(auto_draft=True)
+    google.reset()
+    synced(google, profile, review_json("R0", 5, "Old"), review_json("R1", 2, "Three hours late, nobody called."))
+    with use_llm(FakeLLM([Completion(text=json.dumps(ANSWER))])):
+        for event in OutboxEvent.objects.filter(type="content.review.received"):
+            worker(handle_envelope, event.envelope())
+    review = Review.objects.get(google_id="R1")
+    assert review.analysis["sentiment"] == "mixed" and review.analysis_current
+    reply = review.replies.get()
+    assert (reply.status, reply.origin) == (Reply.Status.DRAFT, Reply.Origin.AGENT)
+    assert reply.text.startswith("Thank you, Dana")
+    run = AgentRun.objects.get(pk=reply.run_id)
+    assert run.agent.slug == "reputation" and run.trigger == "event" and run.status == AgentRun.SUCCEEDED
+    assert not Review.objects.get(google_id="R0").replies.exists()
+
+
+@pytest.mark.django_db
+def test_a_person_asks_the_agent_and_a_waiting_reply_is_not_drafted_twice(api, worker, writer, profile, google):
+    synced(google, profile, review_json("R1", 2, "Late."))
+    review = Review.objects.get()
+    with use_llm(FakeLLM([Completion(text=json.dumps(ANSWER))])):
+        asked = worker(api(writer).post, f"{API}/reviews/{review.public_id}/ask/", {"draft": True}, format="json")
+    assert asked.status_code == 202
+    assert review.replies.count() == 1
+    again = api(writer).post(f"{API}/reviews/{review.public_id}/ask/", {"draft": True}, format="json")
+    assert again.status_code == 409
+
+
+# ── replies ────────────────────────────────────────────────────────────────
+
+
+def draft(client, review, text="Thank you, Dana. We are sorry for the wait."):
+    made = client.post(f"{API}/replies/", {"review": str(review.public_id), "text": text}, format="json")
+    assert made.status_code == 201, made.content
+    return made.json()["id"]
+
+
+@pytest.mark.django_db
+def test_a_reply_goes_only_approved_armed_and_switched_on_and_the_worker_asks_again(
+    api, worker, writer, responder, profile, google
+):
+    synced(google, profile, review_json("R1", 2, "Late."))
+    review = Review.objects.get()
+    rid = draft(api(writer), review)
+    assert (
+        api(writer).post(f"{API}/replies/{rid}/approve/").status_code == 403
+    )  # a writer does not speak for the business
+    blocked = api(responder).post(f"{API}/replies/{rid}/post/", {}, format="json")
+    assert blocked.status_code == 409 and "not_approved" in blocked.json()["error"]["message"]
+    assert api(responder).post(f"{API}/replies/{rid}/approve/").json()["status"] == "approved"
+    codes = {b["code"] for b in api(responder).get(f"{API}/replies/{rid}/").json()["blockers"]}
+    assert codes == {"publish_disabled"}  # the profile is not armed
+    Profile.objects.filter(pk=profile.pk).update(armed=True)
+    still = api(responder).post(f"{API}/replies/{rid}/post/", {"force": True}, format="json")
+    assert still.status_code == 409 and "ZER0_GBP_PUBLISH" in still.json()["error"]["message"]  # never forced
+
+    put = google.put(f"{REVIEWS}/R1/reply").respond(
+        200, json={"comment": "Thank you, Dana. We are sorry for the wait.", "updateTime": "2026-11-26T12:00:00Z"}
+    )
+    with override_settings(REPUTATION_ARMED=True):
+        posted = worker(api(responder).post, f"{API}/replies/{rid}/post/", {}, format="json")
+    assert posted.status_code == 202
+    assert body_of(put.calls[0]) == {"comment": "Thank you, Dana. We are sorry for the wait."}
+    assert put.calls[0].request.headers["Authorization"] == f"Bearer {ACCESS}"
+    assert Reply.objects.get(public_id=rid).status == Reply.Status.POSTED
+    review.refresh_from_db()
+    assert review.reply.startswith("Thank you, Dana") and review.replied == datetime(2026, 11, 26, 12, tzinfo=UTC)
+
+
+@pytest.mark.django_db
+def test_changing_approved_text_needs_a_new_approval_and_the_guard_holds_approval(
+    api, writer, responder, profile, google
+):
+    synced(google, profile, review_json("R1", 2, "Late."))
+    review = Review.objects.get()
+    rid = draft(api(writer), review)
+    api(responder).post(f"{API}/replies/{rid}/approve/")
+    changed = api(writer).patch(f"{API}/replies/{rid}/", {"text": "Thank you. Something else."}, format="json").json()
+    assert changed["status"] == "draft"
+    bad = api(writer).patch(f"{API}/replies/{rid}/", {"text": "Thanks <script>alert(1)</script>"}, format="json").json()
+    assert any(f["level"] == "error" for f in bad["guard"])
+    assert api(responder).post(f"{API}/replies/{rid}/approve/").status_code == 409
+    second = api(writer).post(f"{API}/replies/", {"review": str(review.public_id), "text": "Another"}, format="json")
+    assert second.status_code == 409  # one reply waits per review
+
+
+@pytest.mark.django_db
+def test_a_reply_someone_posted_on_google_meanwhile_holds_the_draft_until_forced(
+    api, worker, writer, responder, profile, google
+):
+    synced(google, profile, review_json("R1", 2, "Late."))
+    review = Review.objects.get()
+    rid = draft(api(writer), review)
+    api(responder).post(f"{API}/replies/{rid}/approve/")
+    Review.objects.filter(pk=review.pk).update(reply="Answered in Google", replied=datetime(2026, 11, 25, tzinfo=UTC))
+    Profile.objects.filter(pk=profile.pk).update(armed=True)
+    with override_settings(REPUTATION_ARMED=True):
+        held = api(responder).post(f"{API}/replies/{rid}/post/", {}, format="json")
+        assert held.status_code == 409 and "changed_since" in held.json()["error"]["message"]
+        google.put(f"{REVIEWS}/R1/reply").respond(200, json={"comment": "x", "updateTime": "2026-11-26T12:00:00Z"})
+        assert (
+            worker(api(responder).post, f"{API}/replies/{rid}/post/", {"force": True}, format="json").status_code == 202
+        )
+    assert Reply.objects.get(public_id=rid).status == Reply.Status.POSTED
+
+
+@pytest.mark.django_db
+def test_googles_refusal_fails_the_reply_with_its_reason_and_it_can_be_tried_again(
+    api, worker, writer, responder, profile, google
+):
+    synced(google, profile, review_json("R1", 2, "Late."))
+    rid = draft(api(writer), Review.objects.get())
+    api(responder).post(f"{API}/replies/{rid}/approve/")
+    Profile.objects.filter(pk=profile.pk).update(armed=True)
+    google.put(f"{REVIEWS}/R1/reply").respond(
+        403,
+        json={"error": {"code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED"}},
+    )
+    with override_settings(REPUTATION_ARMED=True):
+        worker(api(responder).post, f"{API}/replies/{rid}/post/", {}, format="json")
+    failed = Reply.objects.get(public_id=rid)
+    assert failed.status == Reply.Status.FAILED and "does not have permission" in failed.error
+    assert {b["code"] for b in api(responder).get(f"{API}/replies/{rid}/").json()["blockers"]} == {"publish_disabled"}
+
+
+# ── profile edits ──────────────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_a_profile_edit_is_approved_then_applied_and_refused_when_google_changed_since(
+    api, worker, manager, writer, profile, google
+):
+    synced(google, profile)
+    assert (
+        api(writer)
+        .post(
+            f"{API}/edits/",
+            {"profile": str(profile.public_id), "changes": {"website": "https://n.example"}},
+            format="json",
+        )
+        .status_code
+        == 403
+    )
+    bad = api(manager).post(
+        f"{API}/edits/", {"profile": str(profile.public_id), "changes": {"website": "n.example"}}, format="json"
+    )
+    assert bad.status_code == 422
+    made = api(manager).post(
+        f"{API}/edits/",
+        {"profile": str(profile.public_id), "changes": {"description": "Plumbing, done on time."}},
+        format="json",
+    )
+    assert made.status_code == 201 and made.json()["base"] == {"description": "Plumbing for homes and small offices."}
+    eid = made.json()["id"]
+    api(manager).post(f"{API}/edits/{eid}/approve/")
+    Profile.objects.filter(pk=profile.pk).update(armed=True)
+
+    google.reset()
+    moved = {**LOCATION_JSON, "profile": {"description": "Someone changed it in Google."}}
+    google.get(LOCATION_URL).respond(200, json=moved)
+    with override_settings(REPUTATION_ARMED=True):
+        worker(api(manager).post, f"{API}/edits/{eid}/apply/", {}, format="json")
+    held = ProfileEdit.objects.get(public_id=eid)
+    assert held.status == ProfileEdit.Status.FAILED and "changed since" in held.error
+
+    patch = google.patch(LOCATION_URL).respond(
+        200, json={**LOCATION_JSON, "profile": {"description": "Plumbing, done on time."}}
+    )
+    with override_settings(REPUTATION_ARMED=True):
+        api(manager).post(f"{API}/edits/{eid}/approve/")
+        worker(api(manager).post, f"{API}/edits/{eid}/apply/", {"force": True}, format="json")
+    assert ProfileEdit.objects.get(public_id=eid).status == ProfileEdit.Status.APPLIED
+    assert "updateMask=profile" in str(patch.calls[0].request.url)
+    assert body_of(patch.calls[0]) == {"profile": {"description": "Plumbing, done on time."}}
+    profile.refresh_from_db()
+    assert profile.snapshot["description"] == "Plumbing, done on time."
+
+
+# ── tools, insights, the site's file ───────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_the_agent_drafts_through_the_registry_and_cannot_post(profile, google):
+    from django.contrib.auth import get_user_model
+
+    synced(google, profile, review_json("R1", 2, "Late."))
+    review = Review.objects.get()
+    agent = AgentDefinition.objects.get(slug="reputation")
+    ctx = ToolContext(user=get_user_model().objects.get(username="agent:reputation"), agent=agent)
+    read = registry.call("reputation.get_review", {"review": str(review.public_id)}, ctx)
+    assert read["text"] == "Late." and read["reviewer"] == "Dana"
+    made = registry.call("reputation.propose_reply", {"review": str(review.public_id), "text": "Thank you, Dana."}, ctx)
+    reply = Reply.objects.get(public_id=made["reply"])
+    assert reply.origin == Reply.Origin.AGENT and reply.status == Reply.Status.DRAFT
+    with pytest.raises(ToolError) as refused:
+        registry.call("reputation.post_reply", {"reply": made["reply"]}, ctx)
+    assert refused.value.code == "policy"
+
+
+@pytest.mark.django_db
+def test_insights_and_the_sites_file_show_only_what_a_person_chose(api, manager, writer, profile, google):
+    synced(
+        google,
+        profile,
+        review_json("R1", 5, "Fast and friendly service", name="Dana Whitfield"),
+        review_json("R2", 4, "Friendly, fast", name="Lee"),
+        review_json("R3", 1, "Never again", anonymous=True),
+    )
+    insight = api(writer).get(f"{API}/profiles/{profile.public_id}/insights/").json()
+    assert insight["count"] == 3 and insight["unanswered"] == 3 and insight["unanswered_negative"] == 1
+    assert {"word": "fast", "count": 2} in insight["keywords"]
+
+    first = Review.objects.get(google_id="R1")
+    assert (
+        api(writer).post(f"{API}/reviews/{first.public_id}/feature/", {"featured": True}, format="json").status_code
+        == 403
+    )
+    assert (
+        api(manager)
+        .post(f"{API}/reviews/{first.public_id}/feature/", {"featured": True}, format="json")
+        .json()["featured"]
+    )
+    file = api(writer).get(f"{API}/profiles/{profile.public_id}/public-file/").json()
+    assert file["path"] == "_data/reviews.yml"
+    data = __import__("yaml").safe_load(file["content"])
+    assert data["attribution"] == "Reviews from Google" and data["review_uri"] == "https://g.page/r/abc/review"
+    assert data["reviews"] == [
+        {"reviewer": "Dana W.", "rating": 5, "text": "Fast and friendly service", "date": "2026-11-20", "reply": ""}
+    ]
+
+
+@pytest.mark.django_db
+def test_the_unread_reviews_are_analysed_at_most_once_each(api, worker, writer, profile, google):
+    synced(google, profile, review_json("R1", 2, "Late."), review_json("R2", 5, "Great"))
+    answers = [Completion(text=json.dumps({**ANSWER, "reply": ""})) for _ in range(2)]
+    with use_llm(FakeLLM(answers)):
+        ran = worker(api(writer).post, f"{API}/profiles/{profile.public_id}/analyse/")
+    assert ran.status_code == 202 and len(ran.json()["runs"]) == 2
+    assert all(r.analysis_current for r in Review.objects.all()) and not Reply.objects.exists()
+    assert api(writer).post(f"{API}/profiles/{profile.public_id}/analyse/").json()["runs"] == []
+
+
+def test_the_app_credentials_are_only_read_from_settings():
+    assert set(APP) == {"GOOGLE_BUSINESS_CLIENT_ID", "GOOGLE_BUSINESS_CLIENT_SECRET"}
