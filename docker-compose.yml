@@ -150,6 +150,13 @@ services:
       # recorded (fixtures, no network) unless a deployment opts into a model.
       LLM_BACKEND: ${LLM_BACKEND:-recorded}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Gemini on Vertex AI (LLM_BACKEND=vertex; content/ai/README.md, content/ops/gcp/README.md): Google's
+      # Application Default Credentials from ZER0_GCP_CONFIG_DIR, mounted read-only where models are called —
+      # a credential impersonating a service account that holds only roles/aiplatform.user, never a key here.
+      VERTEXAI_PROJECT: ${VERTEXAI_PROJECT:-}
+      VERTEXAI_LOCATION: ${VERTEXAI_LOCATION:-global}
+      GOOGLE_CLOUD_PROJECT: ${VERTEXAI_PROJECT:-}
+      GOOGLE_APPLICATION_CREDENTIALS: ${ZER0_GCP_CONFIG_DIR:+/run/gcp/application_default_credentials.json}
       MCP_ALLOWED_ORIGINS: http://localhost:${CONTENT_PORT:-8000}
       # The ops baseline (content/ops/README.md): JSON lines by default here,
       # browser origins that may call the APIs, error reporting when set.
@@ -190,6 +197,9 @@ services:
       # The outbox desk's belt and arenas (content/outboxdesk/README.md): read and sent on here, delivered and run in the
       # worker, published to by belt-publisher.
       - outbox-data:/app/content/var/outbox
+      # Google's Application Default Credentials for the vertex adapter (content/ops/gcp/README.md): read-only, here
+      # and in both workers — where models are called. Unset, the README's empty folder.
+      - &gcp-credentials ${ZER0_GCP_CONFIG_DIR:-./content/ops/gcp}:/run/gcp:ro
     labels: &content-labels
       <<: *fleet-labels
       com.bamr87.fleet.stack: django
@@ -214,6 +224,7 @@ services:
       - ${SITES_DIR:-.}:/sites
       - content-media:/app/content/media
       - outbox-data:/app/content/var/outbox
+      - *gcp-credentials
     labels: *content-labels
     logging: *fleet-logging
     depends_on:
@@ -233,6 +244,8 @@ services:
     build: *content-build
     command: celery -A config worker -Q research --hostname research@%h --concurrency 4 --loglevel=INFO
     environment: *content-env
+    volumes:
+      - *gcp-credentials
     labels: *content-labels
     logging: *fleet-logging
     depends_on:

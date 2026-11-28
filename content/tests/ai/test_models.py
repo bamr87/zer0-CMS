@@ -18,6 +18,7 @@ from django.db.migrations.state import ProjectState
 from django.test import override_settings
 from wagtail.models import Page, Site
 
+from ai import providers
 from ai.apps import _seed
 from ai.models import (
     Assistant,
@@ -93,6 +94,7 @@ def test_every_registered_adapter_has_a_row_and_only_one_is_default():
         "litellm",
         "openai",
         "recorded",
+        "vertex",
     ]
     ProviderConfig.objects.filter(slug="anthropic").update(is_default=True)
     with pytest.raises(IntegrityError), transaction.atomic():
@@ -163,7 +165,7 @@ def test_seeding_after_migrate_waits_for_the_ai_tables():
     _seed(None, apps=ProjectState().apps)  # what `migrate ai zero` leaves: no AI models
     assert not ProviderConfig.objects.exists()
     _seed(None)
-    assert ProviderConfig.objects.count() == 6
+    assert ProviderConfig.objects.count() == len(providers.available())  # one row per adapter
 
 
 @pytest.mark.django_db
