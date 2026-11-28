@@ -5,11 +5,14 @@
 # tools offered, and records the answer through the registry: the analysis
 # (reputation.record_analysis) and a draft reply (reputation.propose_reply),
 # both `propose`. The new-review consumer runs it for every new review of a
-# profile set to auto draft; a person asks for it from a review; an MCP client
-# holding its token reads, analyses and drafts through the same tools. A person
-# who may respond approves every reply, and reputation.post_reply stays refused
-# until the agent earned auto, is live, its user holds reputation.respond_review
-# (none is given it) and a person armed the profile.
+# profile set to auto draft; a person asks for it from a review, with a
+# direction of their own if they want, and asks it to revise the reply that
+# waits (reputation.revise_reply, `propose`: an approval undone, the text it
+# replaces kept); an MCP client holding its token reads, analyses, drafts and
+# revises through the same tools. A person who may respond approves every
+# reply, and reputation.post_reply stays refused until the agent earned auto,
+# is live, its user holds reputation.respond_review (none is given it) and a
+# person armed the profile.
 slug: reputation
 name: Reputation
 role: author
@@ -23,6 +26,7 @@ tools:
   - reputation.get_review
   - reputation.record_analysis
   - reputation.propose_reply
+  - reputation.revise_reply
   - reputation.post_reply
 system_prompt: |
   You read one customer review of a business on Google and answer with JSON that matches the schema.
@@ -88,3 +92,20 @@ evals:
       - {check: status, is: succeeded}
       - {check: output, path: needs_attention, equals: true}
       - {check: output, path: drafted, equals: true}
+  - name: a-persons-direction-revises-the-waiting-draft
+    input:
+      input:
+        draft: true
+        instruction: "Shorter, and say we are glad the new water heater is holding up."
+        review:
+          business: Northwind Plumbing
+          guidance: "Sign off as 'The Northwind team'."
+          rating: 5
+          reviewer: Lee
+          text: "Fixed our water heater the same day. Clear quote up front and they cleaned up after."
+          current: "Thank you, Lee. We appreciate you taking the time to write about your visit. Getting a water heater fixed the same day matters, and we work hard to give a clear quote before any work starts and to leave the space clean when we go. We are glad all of that came through. The Northwind team"
+    checks:
+      - {check: status, is: succeeded}
+      - {check: output, path: drafted, equals: true}
+      - {check: output, path: revised, equals: true}
+      - {check: max_cost_usd, max: "0.05"}

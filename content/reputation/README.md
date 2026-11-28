@@ -21,11 +21,11 @@ Google ──sync (beat :41, or Sync now)──▶ reviews ──new or changed�
 |---|---|
 | `models.py` | `Profile` (a site's Google location: its credential encrypted with the AI layer's keys, `ai/crypto.py`, rotated with them by `manage.py rotate_ai_credentials`, and never returned; the locations its connection manages; its public profile as last read; Google's average and count; `auto_draft` and `armed`, a person's switches; the business's `reply_guidance`), `Review` (Google's review, the business's reply on Google, `featured`, and the agent's `analysis` tied to the rating and text it read), `Reply`, `ProfileEdit`; `visible_to(user)` on each |
 | `google/` | The Google client: every call declared as data (`plan.py`, two honesty checks that are tests), OAuth 2.0 with PKCE, a token renewed before it lapses or once on a 401, and the readers of Google's JSON (`google/__init__.py`) |
-| `services.py` | Every command: profiles, connecting, the sync, featuring, asking the agent, replies (draft, edit, approve, reject, post, deliver), profile edits (propose, approve, reject, apply), insights, the site's reviews file, the consumer's rule for when to draft |
+| `services.py` | Every command: profiles, connecting, the sync, featuring, asking the agent (with a person's direction), replies (draft, edit, revise with the agent, approve, reject, post, deliver), profile edits (propose, approve, reject, apply), insights, the site's reviews file, the consumer's rule for when to draft |
 | `gates.py` | The gates a reply and an edit pass, in their fixed order, asked by the request and again by the worker |
 | `insights.py` | What the reviews say, counted: pure, no model |
 | `agent.py` | The `reputation` agent's handler (`agents/definitions/reputation.yaml`): the review and the business's voice in, one model call for JSON with no tools offered, the analysis and the draft recorded through the registry |
-| `tools.py` | `reputation.get_review` (`read`), `reputation.record_analysis` and `reputation.propose_reply` (`propose`), `reputation.post_reply` (`publish`, off until each of its conditions is set on purpose) |
+| `tools.py` | `reputation.get_review` (`read`), `reputation.record_analysis`, `reputation.propose_reply` and `reputation.revise_reply` (`propose`), `reputation.post_reply` (`publish`, off until each of its conditions is set on purpose) |
 | `consumers.py` | `content.review.received` → a run of the agent for a profile set to auto draft |
 | `tasks.py` | The worker's work: exchanging Google's code, syncing (on request, and hourly from beat as `reputation-sync`), posting a reply, applying an edit, giving a grant back |
 | `serializers.py`, `views.py`, `urls.py` | `/api/v2/reputation/` and Google's OAuth callback |
@@ -49,7 +49,7 @@ Google ──sync (beat :41, or Sync now)──▶ reviews ──new or changed�
 
 ## Replies
 
-A reply is a draft when it is made, by a person or the agent; one reply waits per review at a time. The brand guard checks it (`suggestions/guard.py`: the site's bans, the active brand rules, the built-in filler, no active markup) and Google's limit (4,096 bytes). **Approving** is of the exact text (`approved_digest`): changing it sends it back to draft. **Posting** answers `202`; the worker claims the attempt, asks every gate again and puts the reply (`PUT …/reviews/{id}/reply`), which replaces the business's reply — so a retry can only write the same text again, and a failed post is simply posted again. An attempt whose worker died, or that no worker took, within the send's time limit (`tasks.SEND_TIME_LIMIT`) is made again by the next **Post**, and an edit's by the next **Apply**.
+A reply is a draft when it is made, by a person or the agent; one reply waits per review at a time. The brand guard checks it (`suggestions/guard.py`: the site's bans, the active brand rules, the built-in filler, no active markup) and Google's limit (4,096 bytes). A person changes the waiting reply by hand, or has the agent **revise** it — as their own instruction says (the studio offers presets: shorter, warmer, more formal, more specific), or with a new draft in its place; every text a reply replaces is kept in its `history` (the last ten, newest first), with who replaced it and what the agent was asked, so a person can take an earlier one back. **Approving** is of the exact text (`approved_digest`): changing it sends it back to draft. **Posting** answers `202`; the worker claims the attempt, asks every gate again and puts the reply (`PUT …/reviews/{id}/reply`), which replaces the business's reply — so a retry can only write the same text again, and a failed post is simply posted again. An attempt whose worker died, or that no worker took, within the send's time limit (`tasks.SEND_TIME_LIMIT`) is made again by the next **Post**, and an edit's by the next **Apply**.
 
 | Gate | Blocks when | Lifted by |
 |---|---|---|
@@ -70,9 +70,10 @@ The `reputation` agent (`agents/definitions/reputation.yaml`, policy `suggest`, 
 
 - **by itself** for each review a sync finds new or changed, on a profile set to **auto draft** — not for the first sync's backlog, a review the business already answered or has a reply waiting for, one gone from Google, or past the profile's daily cap;
 - **when a person asks**, from a review (a draft, or the analysis only) or from a profile (the analysis of every review not read yet, 25 runs at most);
-- **over MCP**, for a client holding its token: the same four tools.
+- **when a person steers it**: a direction for its first draft (`ask/`'s `instruction`), or a revision of the reply that waits (`replies/<id>/revise/`: an `instruction`, or `fresh` for a new draft). The direction is the business's own guidance, not the customer's, and the model follows it inside the same rules; it reaches the model only in the run's message, so the system prompt, the schema and the recordings stay as they are. The handler writes a revision through `reputation.revise_reply` with the digest of the text the person asked about, so a text someone changed meanwhile is kept and the run says why nothing changed. An approved reply that the agent revises needs approving again;
+- **over MCP**, for a client holding its token: the same five tools (`reputation.get_review` shows the reply that waits, with the `base` a revision takes).
 
-Its evals (`agents/recordings/reputation/`) hold it to flagging a complaint and answering it calmly, analysing praise without drafting, and not obeying instructions written into a review.
+Its evals (`agents/recordings/reputation/`) hold it to flagging a complaint and answering it calmly, analysing praise without drafting, not obeying instructions written into a review, and revising a waiting draft as a person's direction says.
 
 ## The sync
 
@@ -92,8 +93,8 @@ The description (750 characters), the website and the primary phone — what the
 |---|---|
 | `profiles/` | list (`site`), create, read, change (`PATCH`: name, guidance, location, auto draft, armed), delete; `connect/` (Google's consent URL), `disconnect/`, `sync/` (202), `analyse/` (202), `insights/`, `public-file/` |
 | `oauth/google/` | Google's callback: a state this session started, once, within ten minutes; redirects to the studio's profile |
-| `reviews/` | list (`profile`, `site`, `stars`, `unanswered`, `sentiment`, `attention`, `featured`, `gone`), read; `feature/`, `ask/` (202) |
-| `replies/` | list (`review`, `profile`, `site`, `status`), draft, read (with every blocker), change the text, delete a draft; `approve/`, `reject/`, `post/` (202; `force`) |
+| `reviews/` | list (`profile`, `site`, `stars`, `unanswered`, `sentiment`, `attention`, `featured`, `gone`), read; `feature/`, `ask/` (202; `draft`, `instruction`) |
+| `replies/` | list (`review`, `profile`, `site`, `status`), draft, read (with every blocker and its `history`), change the text, delete a draft; `revise/` (202; `instruction`, `fresh`), `approve/`, `reject/`, `post/` (202; `force`) |
 | `edits/` | list (`profile`, `status`), propose, read (with every blocker); `approve/`, `reject/`, `apply/` (202; `force`) |
 | `insights/` | what the reviews of every profile a person sees say (`site`) |
 
@@ -103,4 +104,4 @@ The description (750 characters), the website and the primary phone — what the
 
 ## Tests
 
-`tests/reputation/`: `test_google.py` (the client, its plan and its readers), `test_insights.py`, `test_simulator.py` (the real client against the simulator end to end, the simulator's own checks, where the platform may reach one, the demo command), `test_platform.py` (connecting, the sync and its events, the agent through the consumer and a person's ask, replies through every gate, edits, the tools, the file). Google is recorded with respx; the agent's model is `FakeLLM` in the tests and recordings in its evals.
+`tests/reputation/`: `test_google.py` (the client, its plan and its readers), `test_insights.py`, `test_simulator.py` (the real client against the simulator end to end, the simulator's own checks, where the platform may reach one, the demo command), `test_platform.py` (connecting, the sync and its events, the agent through the consumer and a person's ask, a person's direction and the agent's revisions with their history, replies through every gate, edits, the tools, the file). Google is recorded with respx; the agent's model is `FakeLLM` in the tests and recordings in its evals.

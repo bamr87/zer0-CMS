@@ -204,6 +204,33 @@ class ReputationFeatureSerializer(serializers.Serializer):
 
 class ReputationAskSerializer(serializers.Serializer):
     draft = serializers.BooleanField(default=True, help_text="Also draft a reply (else the analysis only).")
+    instruction = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        max_length=services.INSTRUCTION_MAX,
+        help_text="What the person wants from the draft, for the agent (with draft).",
+    )
+
+
+class ReputationReviseSerializer(serializers.Serializer):
+    instruction = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        max_length=services.INSTRUCTION_MAX,
+        help_text="What to change, for the agent. Needed unless fresh.",
+    )
+    fresh = serializers.BooleanField(
+        default=False, help_text="Draft a new reply in its place instead of revising this one."
+    )
+
+
+class ReputationVersionSerializer(serializers.Serializer):
+    text = serializers.CharField(help_text="The reply's text before it was replaced.")
+    at = serializers.DateTimeField(help_text="When it was replaced.")
+    by = serializers.CharField(help_text="Who replaced it: person or agent.")
+    instruction = serializers.CharField(allow_blank=True, help_text="What the person asked the agent for, if anything.")
 
 
 class ReputationRunSerializer(serializers.Serializer):
@@ -218,6 +245,7 @@ class ReputationReplySerializer(serializers.ModelSerializer):
     approved_by = serializers.CharField(source="approved_by.username", read_only=True, default=None)
     created_by = serializers.CharField(source="created_by.username", read_only=True, default=None)
     blockers = serializers.SerializerMethodField(help_text="What holds it back from Google now (gates.py).")
+    history = ReputationVersionSerializer(many=True, read_only=True, help_text="Its earlier texts, newest first.")
 
     class Meta:
         model = Reply
@@ -229,6 +257,7 @@ class ReputationReplySerializer(serializers.ModelSerializer):
             "origin",
             "run",
             "guard",
+            "history",
             "approved_by",
             "approved_at",
             "posted_at",

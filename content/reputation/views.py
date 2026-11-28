@@ -251,7 +251,12 @@ class ReputationReviewViewSet(viewsets.ReadOnlyModelViewSet):
     def ask(self, request, public_id=None):
         body = s.ReputationAskSerializer(data=request.data)
         body.is_valid(raise_exception=True)
-        run = services.ask_for_review(self.get_object(), request.user, draft=body.validated_data["draft"])
+        run = services.ask_for_review(
+            self.get_object(),
+            request.user,
+            draft=body.validated_data["draft"],
+            instruction=body.validated_data["instruction"],
+        )
         return Response({"runs": [str(run.public_id)]}, status=status.HTTP_202_ACCEPTED)
 
 
@@ -315,6 +320,23 @@ class ReputationReplyViewSet(
     @action(detail=True, methods=["post"])
     def approve(self, request, public_id=None):
         return self._row(services.approve_reply(self.get_object(), request.user))
+
+    @extend_schema(
+        request=s.ReputationReviseSerializer,
+        responses={202: s.ReputationRunSerializer, **ERROR_RESPONSES},
+        summary="Have the reputation agent revise it as the person says, or draft a new one in its place",
+    )
+    @action(detail=True, methods=["post"])
+    def revise(self, request, public_id=None):
+        body = s.ReputationReviseSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        run = services.revise_reply(
+            self.get_object(),
+            request.user,
+            instruction=body.validated_data["instruction"],
+            fresh=body.validated_data["fresh"],
+        )
+        return Response({"runs": [str(run.public_id)]}, status=status.HTTP_202_ACCEPTED)
 
     @extend_schema(
         request=s.ReputationReasonSerializer,

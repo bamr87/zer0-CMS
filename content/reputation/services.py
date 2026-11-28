@@ -47,6 +47,8 @@ EVENT = "content.review.received"
 AGENT = "reputation"
 OPEN = (Reply.Status.DRAFT, Reply.Status.APPROVED, Reply.Status.POSTING, Reply.Status.FAILED)
 EDITABLE = (Reply.Status.DRAFT, Reply.Status.APPROVED, Reply.Status.FAILED)
+HISTORY = 10  # a reply's earlier texts kept, newest first
+INSTRUCTION_MAX = 500  # what a person may ask the agent for, in characters
 PHONE = re.compile(r"\A\+?[0-9 ().-]{5,30}\Z")
 
 __all__ = ["STATE_TTL"]
@@ -407,11 +409,13 @@ def agent_definition():
     return definition
 
 
-def ask_agent(reviews: Iterable[Review], user, *, draft: bool, trigger="rest", event_id=""):
-    """A run of the `reputation` agent per review: its analysis and — with `draft` — a reply to approve."""
+def ask_agent(reviews: Iterable[Review], user, *, draft: bool, trigger="rest", event_id="", extra=None, kind=""):
+    """A run of the `reputation` agent per review: its analysis and — with `draft` — a reply to approve. `extra`
+    joins the run's input (a person's instruction; the reply to revise), and `kind` names its recording."""
     from agents.runner import RunRefused, start_run
 
     definition = agent_definition()
+    kind = kind or ("draft" if draft else "read")
     runs = []
     for review in reviews:
         try:
@@ -425,7 +429,8 @@ def ask_agent(reviews: Iterable[Review], user, *, draft: bool, trigger="rest", e
                     input={
                         "review": str(review.public_id),
                         "draft": draft,
-                        "scenario": f"review-{review.google_id}-{'draft' if draft else 'read'}",
+                        **(extra or {}),
+                        "scenario": f"review-{review.google_id}-{kind}",
                     },
                     user=user,
                     event_id=event_id,
@@ -436,12 +441,43 @@ def ask_agent(reviews: Iterable[Review], user, *, draft: bool, trigger="rest", e
     return runs
 
 
-def ask_for_review(review, user, *, draft: bool):
+def _instruction(text) -> str:
+    text = str(text or "").strip()
+    if len(text) > INSTRUCTION_MAX:
+        raise Invalid(
+            f"say it in {INSTRUCTION_MAX} characters or fewer",
+            details=_detail("instruction", f"at most {INSTRUCTION_MAX} characters"),
+        )
+    return text
+
+
+def ask_for_review(review, user, *, draft: bool, instruction: str = ""):
+    """The agent's reading of a review and — with `draft` — a reply to approve, written as the person's
+    `instruction` asks when they gave one."""
     if review.gone:
         raise Conflict("the review is no longer on Google")
     if draft and open_reply(review) is not None:
-        raise Conflict("the review already has a reply waiting: edit that one")
-    return ask_agent([review], user, draft=draft)[0]
+        raise Conflict("the review already has a reply waiting: revise or edit that one")
+    instruction = _instruction(instruction) if draft else ""
+    return ask_agent([review], user, draft=draft, extra={"instruction": instruction} if instruction else None)[0]
+
+
+def revise_reply(reply, user, *, instruction: str = "", fresh: bool = False):
+    """A person asks the agent to rewrite a reply that waits for approval: as `instruction` says, or — `fresh` —
+    a new draft in place of this one. The run carries the digest of the text it was asked about, so a text a person
+    changed meanwhile is kept, not overwritten (`revise_text`)."""
+    reply = Reply.objects.select_related("review__profile").get(pk=reply.pk)
+    if not may_draft(reply.review, user):
+        raise NotFound("no such reply")
+    if reply.status not in EDITABLE:
+        raise Conflict(f"a reply that is {reply.status} is not revised")
+    if reply.review.gone:
+        raise Conflict("the review is no longer on Google")
+    instruction = _instruction(instruction)
+    if not instruction and not fresh:
+        raise Invalid("say what to change, or ask for a new draft", details=_detail("instruction", "required"))
+    extra = {"reply": str(reply.public_id), "base": reply.text_digest, "instruction": instruction, "fresh": fresh}
+    return ask_agent([reply.review], user, draft=True, extra=extra, kind="revise")[0]
 
 
 def analyse_unread(profile, user, *, limit: int = 25) -> list:
@@ -508,6 +544,21 @@ def draft_reply(review, user, text: str, *, origin=Reply.Origin.PERSON, run=None
     )
 
 
+def _replace(reply, text: str, *, by: str, instruction: str = "") -> bool:
+    """Give `reply` a new text, keeping the one it had in its history; an approval was of that text, so an approved
+    or failed reply is a draft again. False when the text is the same."""
+    text = str(text or "").strip()
+    if text == reply.text:
+        return False
+    earlier = {"text": reply.text, "at": timezone.now().isoformat(), "by": by, "instruction": instruction}
+    reply.history = [earlier, *(reply.history or [])][:HISTORY]
+    reply.text = text
+    reply.guard = reply_guard(text, reply.review.profile.site)
+    if reply.status in (Reply.Status.APPROVED, Reply.Status.FAILED):
+        reply.status = Reply.Status.DRAFT  # its approval was of the text it had
+    return True
+
+
 @transaction.atomic
 def edit_reply(reply, user, text: str) -> Reply:
     reply = Reply.objects.select_for_update().select_related("review__profile").get(pk=reply.pk)
@@ -515,12 +566,25 @@ def edit_reply(reply, user, text: str) -> Reply:
         raise NotFound("no such reply")
     if reply.status not in EDITABLE:
         raise Conflict(f"a reply that is {reply.status} is not edited")
-    text = str(text or "").strip()
-    if text != reply.text:
-        reply.text = text
-        reply.guard = reply_guard(text, reply.review.profile.site)
-        if reply.status in (Reply.Status.APPROVED, Reply.Status.FAILED):
-            reply.status = Reply.Status.DRAFT  # its approval was of the text it had
+    _replace(reply, text, by="person")
+    reply.save()
+    return reply
+
+
+@transaction.atomic
+def revise_text(reply, text: str, *, base: str = "", instruction: str = "", run=None) -> Reply:
+    """The agent's rewrite of a reply that waits (`reputation.revise_reply`): the text it replaces kept in the
+    history, never approved. Refused when the reply changed since `base` (the digest of the text the revision was
+    asked about) — the newer text is a person's, and it stays."""
+    reply = Reply.objects.select_for_update().select_related("review__profile").get(pk=reply.pk)
+    if reply.status not in EDITABLE:
+        raise Conflict(f"a reply that is {reply.status} is not revised")
+    if reply.review.gone:
+        raise Conflict("the review is no longer on Google")
+    if base and base != reply.text_digest:
+        raise Conflict("the reply changed after the revision was asked for; its newer text is kept")
+    if _replace(reply, text, by="agent", instruction=str(instruction or "")[:INSTRUCTION_MAX]):
+        reply.origin, reply.run = Reply.Origin.AGENT, run
     reply.save()
     return reply
 

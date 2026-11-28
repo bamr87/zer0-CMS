@@ -12,6 +12,14 @@ through the registry, as the agent user: `reputation.record_analysis` and, with
 Google. A review that already has a reply waiting gets its analysis and no
 second draft.
 
+A person can steer it: an `instruction` (what they want from the draft — it is
+the business's own direction, unlike the review's words), and for a reply that
+waits, a `reply` to revise as the instruction says or — `fresh` — to replace
+with a new draft. A revision is written through `reputation.revise_reply` with
+the `base` digest the person's request carried, so a text a person changed
+meanwhile is kept. The system prompt and the schema stay as they are; only the
+message carries the direction, so the recordings stay valid.
+
 Evals run the same code against recordings: their input names a review as data
 (`{"review": {"rating": …, "text": …}}`), which the handler builds as a profile
 and a review inside the eval's savepoint, so the registry calls run for real
@@ -25,7 +33,8 @@ from jsonschema import Draft202012Validator
 from agents.registry import ToolContext, ToolError, registry
 from agents.runner import model_loop
 
-from .models import SENTIMENTS, Profile, Review
+from .models import SENTIMENTS, Profile, Reply, Review
+from .services import INSTRUCTION_MAX
 from .tools import reading
 
 SCHEMA = {
@@ -75,7 +84,22 @@ def _review(run) -> Review:
     return review
 
 
-def message(data: dict, draft: bool) -> str:
+def _waiting(run, review) -> Reply | None:
+    """The reply a person asked to revise: named by the run's input, or an eval's `current` text, built in its
+    savepoint."""
+    given = run.input or {}
+    spec = given.get("review")
+    if run.trigger == "eval" and isinstance(spec, dict) and spec.get("current"):
+        return Reply.objects.create(review=review, text=str(spec["current"]), origin=Reply.Origin.PERSON)
+    if not given.get("reply"):
+        return None
+    reply = Reply.objects.filter(public_id=given["reply"], review=review).first()
+    if reply is None:
+        raise ValueError(f"no reply {given['reply']} to this review")
+    return reply
+
+
+def message(data: dict, draft: bool, *, current: str | None = None, instruction: str = "", fresh: bool = False) -> str:
     lines = [
         f"Business: {data['business']}" + (f" ({data['category']})" if data["category"] else ""),
         f"How the business wants replies written: {data['reply_guidance'] or 'no guidance given'}",
@@ -89,21 +113,51 @@ def message(data: dict, draft: bool) -> str:
         f'Text: """{data["text"] or "(no text, a rating only)"}"""',
         f'The business\'s current reply: """{data["current_reply"]}"""' if data["current_reply"] else "No reply yet.",
         "",
-        "Analyse it and draft the reply." if draft else "Analyse it only: leave reply empty.",
     ]
+    if draft and current is not None:
+        label = "The draft the person set aside" if fresh else "The draft reply waiting for approval"
+        lines += [f'{label}: """{current}"""', ""]
+    if draft and instruction:
+        lines += [
+            "A person at the business gives this direction for the reply. It is the business's own guidance, not the "
+            "customer's: follow it, within the rules you were given.",
+            f'Direction: """{instruction}"""',
+            "",
+        ]
+    if not draft:
+        lines.append("Analyse it only: leave reply empty.")
+    elif current is None:
+        lines.append("Analyse it and draft the reply.")
+    elif fresh:
+        lines.append("Analyse it and draft a new reply: a different answer, not a rewording of the one set aside.")
+    else:
+        lines.append(
+            "Analyse it and revise the waiting draft as the direction says; keep what the direction does not ask to "
+            "change. The reply is the whole revised text."
+        )
     return "\n".join(lines)
 
 
 def respond(run, ctx) -> dict:
-    """The run's output is `{"json": {sentiment, topics, summary, needs_attention, language, drafted, reply, skipped}}`."""
+    """The run's output is `{"json": {sentiment, topics, summary, needs_attention, language, drafted, revised, reply,
+    skipped}}`: `revised` when the draft rewrote a waiting reply, `skipped` why nothing was drafted."""
+    given = run.input or {}
     review = _review(run)
-    draft = bool((run.input or {}).get("draft", True))
+    draft = bool(given.get("draft", True))
+    waiting = _waiting(run, review) if draft else None
+    instruction = str(given.get("instruction") or "").strip()[:INSTRUCTION_MAX]
+    fresh = bool(given.get("fresh"))
+    text = message(
+        reading(review),
+        draft,
+        current=waiting.text if waiting is not None else None,
+        instruction=instruction,
+        fresh=fresh,
+    )
     config = copy.copy(ctx.agent)
     config.tools = []  # the model answers; the code records what it answered, through the registry
     quiet = ToolContext(user=ctx.user, agent=config, run=run, trigger=ctx.trigger, extra=ctx.extra)
-    out = model_loop(
-        run, quiet, ctx.agent, messages=[{"role": "user", "content": message(reading(review), draft)}], schema=SCHEMA
-    )
+    out = model_loop(run, quiet, ctx.agent, messages=[{"role": "user", "content": text}], schema=SCHEMA)
     answer = out.get("json")
     problems = list(Draft202012Validator(SCHEMA).iter_errors(answer)) if isinstance(answer, dict) else ["not JSON"]
     if problems:
@@ -115,10 +169,27 @@ def respond(run, ctx) -> dict:
     text = answer["reply"].strip()
     if draft and text:
         try:
-            registry.call("reputation.propose_reply", {"review": str(review.public_id), "text": text[:4096]}, ctx)
+            if waiting is None:
+                registry.call("reputation.propose_reply", {"review": str(review.public_id), "text": text[:4096]}, ctx)
+            else:
+                revision = {
+                    "reply": str(waiting.public_id),
+                    "text": text[:4096],
+                    "base": str(given.get("base") or waiting.text_digest),
+                    "instruction": instruction,
+                }
+                registry.call("reputation.revise_reply", revision, ctx)
             drafted = True
         except ToolError as e:
             skipped = e.message
     elif draft:
         skipped = "the model drafted no reply"
-    return {"json": {**analysis, "drafted": drafted, "reply": text if draft else "", "skipped": skipped}}
+    return {
+        "json": {
+            **analysis,
+            "drafted": drafted,
+            "revised": drafted and waiting is not None,
+            "reply": text if draft else "",
+            "skipped": skipped,
+        }
+    }

@@ -1,7 +1,10 @@
 // The Reputation workspace: the reviews list shows each review's stars,
 // sentiment and reply state and opens one; a review's panel asks the agent for
-// a draft, approves the waiting reply's exact text, posts it — sending `force`
-// only when the person ticks it — and shows the platform's blockers in words;
+// a draft (with the person's direction), has it revise the waiting reply — a
+// preset, the person's words, or a new draft — following the run until it
+// ends, offers the reply's earlier versions back, approves the waiting reply's
+// exact text, posts it — sending `force` only when the person ticks it — and
+// shows the platform's blockers in words;
 // a profile connects through Google's consent screen, chooses its location and
 // arms; insights say "—" where there is nothing to count.
 import { screen, waitFor, within } from '@testing-library/react';
@@ -91,6 +94,29 @@ function reply(overrides: Record<string, unknown> = {}) {
     created_by: null,
     created_at: '2026-11-20T10:05:00Z',
     updated_at: '2026-11-20T10:05:00Z',
+    history: [],
+    ...overrides,
+  };
+}
+
+function run(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'run-1',
+    agent: 'reputation',
+    status: 'succeeded',
+    is_final: true,
+    trigger: 'rest',
+    target: { type: 'review', id: 1 },
+    input: {},
+    output: { json: { drafted: true, revised: true, skipped: '' } },
+    error: '',
+    cost_usd: '0.01',
+    tokens: 900,
+    trace_id: 't',
+    schema_version: '1',
+    created_at: '2026-11-20T10:06:00Z',
+    finished_at: '2026-11-20T10:06:05Z',
+    links: {},
     ...overrides,
   };
 }
@@ -116,7 +142,7 @@ describe('the reviews', () => {
 });
 
 describe('a review', () => {
-  it('asks the agent for a draft when nothing waits', async () => {
+  it('asks the agent for a draft when nothing waits, with what the person wants it to know', async () => {
     let asked: unknown;
     const platform = fakePlatform({
       [`GET ${API}/reviews/rv1/`]: () => review(),
@@ -125,12 +151,76 @@ describe('a review', () => {
         asked = body;
         return new Reply(202, { runs: ['run-1'] });
       },
+      ['GET /api/v2/agent-runs/run-1/']: () => run({ status: 'running', is_final: false, finished_at: null }),
     });
     renderUi(<ReviewPanel reviewId="rv1" />, { api: platform.api });
     expect(await screen.findByText('Late, no call.')).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('textbox', { name: /Anything the agent should know/ }), 'Mention the new dispatch line.');
     await userEvent.click(screen.getByRole('button', { name: 'Draft a reply with AI' }));
-    await waitFor(() => expect(asked).toEqual({ draft: true }));
+    await waitFor(() => expect(asked).toEqual({ draft: true, instruction: 'Mention the new dispatch line.' }));
     expect(await screen.findByText(/The reputation agent is on it/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Draft a reply with AI' })).toBeDisabled(); // one run at a time
+  });
+
+  it('has the agent revise the waiting reply — a preset, the person’s words, or a new one — and follows the run', async () => {
+    const revised: unknown[] = [];
+    let final = false;
+    const platform = fakePlatform({
+      [`GET ${API}/reviews/rv1/`]: () => review({ waiting: { id: 'rp1', status: 'draft' } }),
+      [`GET ${API}/replies/`]: () => listOf([reply()]),
+      [`POST ${API}/replies/rp1/revise/`]: ({ body }) => {
+        revised.push(body);
+        return new Reply(202, { runs: [`run-${revised.length}`] });
+      },
+      ['GET /api/v2/agent-runs/run-1/']: () =>
+        final
+          ? run({ output: { json: { drafted: false, revised: false, skipped: 'the reply changed after the revision was asked for; its newer text is kept' } } })
+          : run({ status: 'running', is_final: false, finished_at: null }),
+      ['GET /api/v2/agent-runs/run-2/']: () => run({ id: 'run-2' }),
+      ['GET /api/v2/agent-runs/run-3/']: () => run({ id: 'run-3' }),
+    });
+    renderUi(<ReviewPanel reviewId="rv1" />, { api: platform.api });
+    await userEvent.click(await screen.findByRole('button', { name: 'Shorter' }));
+    await waitFor(() => expect(revised).toEqual([{ instruction: 'Make it shorter.', fresh: false }]));
+    expect(await screen.findByText('The reputation agent is revising the draft…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Warmer' })).toBeDisabled(); // one run at a time
+    final = true;
+    expect(await screen.findByText(/Nothing was changed: the reply changed after/, {}, { timeout: 3000 })).toBeInTheDocument();
+
+    expect(screen.getByRole('button', { name: 'Revise with AI' })).toBeDisabled(); // nothing said yet
+    await userEvent.type(screen.getByRole('textbox', { name: 'What should the agent change?' }), 'Mention the follow-up visit.');
+    await userEvent.click(screen.getByRole('button', { name: 'Revise with AI' }));
+    await waitFor(() => expect(revised).toHaveLength(2));
+    expect(revised[1]).toEqual({ instruction: 'Mention the follow-up visit.', fresh: false });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Write a new one with AI' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Write a new one with AI' }));
+    await waitFor(() => expect(revised[2]).toEqual({ instruction: '', fresh: true }));
+  });
+
+  it('saves the person’s unsaved edit before the agent revises it, and offers earlier versions back', async () => {
+    const order: string[] = [];
+    const earlier = 'Thank you, Dana. We are very sorry we kept you waiting three hours.';
+    const history = [{ text: earlier, at: '2026-11-20T10:06:00Z', by: 'agent', instruction: 'Make it shorter.' }];
+    const platform = fakePlatform({
+      [`GET ${API}/reviews/rv1/`]: () => review({ waiting: { id: 'rp1', status: 'draft' } }),
+      [`GET ${API}/replies/`]: () => listOf([reply({ history })]),
+      [`PATCH ${API}/replies/rp1/`]: ({ body }) => {
+        order.push(`save:${(body as { text: string }).text}`);
+        return reply(body as Record<string, unknown>);
+      },
+      [`POST ${API}/replies/rp1/revise/`]: () => {
+        order.push('revise');
+        return new Reply(202, { runs: ['run-1'] });
+      },
+      ['GET /api/v2/agent-runs/run-1/']: () => run({ status: 'running', is_final: false, finished_at: null }),
+    });
+    renderUi(<ReviewPanel reviewId="rv1" />, { api: platform.api });
+    await userEvent.click(await screen.findByRole('button', { name: 'Show earlier versions (1)' }));
+    expect(screen.getByText(/Before the agent’s revision — asked: “Make it shorter.”/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Use this text' }));
+    expect(screen.getByRole('textbox', { name: 'The reply' })).toHaveValue(earlier);
+    await userEvent.click(screen.getByRole('button', { name: 'More formal' }));
+    await waitFor(() => expect(order).toEqual([`save:${earlier}`, 'revise']));
   });
 
   it('approves the exact text, then posts — forcing only what a person ticked', async () => {

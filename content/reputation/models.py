@@ -216,6 +216,12 @@ class Reply(models.Model):
     origin = models.CharField(max_length=16, choices=Origin.choices, default=Origin.PERSON)
     run = models.ForeignKey("agents.AgentRun", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     guard = models.JSONField(default=list, blank=True, help_text="The brand guard's findings on the text.")
+    history = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Its earlier texts, newest first (services.HISTORY at most): each with when it was replaced, by a "
+        "person or the agent, and what the person asked the agent for.",
+    )
     base_replied = models.DateTimeField(
         null=True, blank=True, help_text="When the review's reply on Google last changed, as the draft was made."
     )

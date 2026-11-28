@@ -26364,6 +26364,148 @@
                 }
             }
         },
+        "/api/v2/reputation/replies/{public_id}/revise/": {
+            "post": {
+                "operationId": "reputation_replies_revise_create",
+                "summary": "Have the reputation agent revise it as the person says, or draft a new one in its place",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "public_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "reputation"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReputationReviseRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReputationReviseRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReputationReviseRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "userToken": []
+                    },
+                    {
+                        "agentToken": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReputationRun"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "405": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v2/reputation/reviews/": {
             "get": {
                 "operationId": "reputation_reviews_list",
@@ -46699,6 +46841,12 @@
                         "type": "boolean",
                         "default": true,
                         "description": "Also draft a reply (else the analysis only)."
+                    },
+                    "instruction": {
+                        "type": "string",
+                        "default": "",
+                        "description": "What the person wants from the draft, for the agent (with draft).",
+                        "maxLength": 500
                     }
                 }
             },
@@ -47460,6 +47608,14 @@
                         },
                         "readOnly": true
                     },
+                    "history": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReputationVersion"
+                        },
+                        "readOnly": true,
+                        "description": "Its earlier texts, newest first."
+                    },
                     "approved_by": {
                         "type": "string",
                         "readOnly": true
@@ -47520,6 +47676,7 @@
                     "created_by",
                     "error",
                     "guard",
+                    "history",
                     "id",
                     "origin",
                     "posted_at",
@@ -47708,6 +47865,22 @@
                     "waiting"
                 ]
             },
+            "ReputationReviseRequest": {
+                "type": "object",
+                "properties": {
+                    "instruction": {
+                        "type": "string",
+                        "default": "",
+                        "description": "What to change, for the agent. Needed unless fresh.",
+                        "maxLength": 500
+                    },
+                    "fresh": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Draft a new reply in its place instead of revising this one."
+                    }
+                }
+            },
             "ReputationRun": {
                 "type": "object",
                 "properties": {
@@ -47755,6 +47928,64 @@
                     "average",
                     "count",
                     "topic"
+                ]
+            },
+            "ReputationVersion": {
+                "type": "object",
+                "properties": {
+                    "text": {
+                        "type": "string",
+                        "description": "The reply's text before it was replaced."
+                    },
+                    "at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it was replaced."
+                    },
+                    "by": {
+                        "type": "string",
+                        "description": "Who replaced it: person or agent."
+                    },
+                    "instruction": {
+                        "type": "string",
+                        "description": "What the person asked the agent for, if anything."
+                    }
+                },
+                "required": [
+                    "at",
+                    "by",
+                    "instruction",
+                    "text"
+                ]
+            },
+            "ReputationVersionRequest": {
+                "type": "object",
+                "properties": {
+                    "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "The reply's text before it was replaced."
+                    },
+                    "at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it was replaced."
+                    },
+                    "by": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Who replaced it: person or agent."
+                    },
+                    "instruction": {
+                        "type": "string",
+                        "description": "What the person asked the agent for, if anything."
+                    }
+                },
+                "required": [
+                    "at",
+                    "by",
+                    "instruction",
+                    "text"
                 ]
             },
             "ReputationWaiting": {

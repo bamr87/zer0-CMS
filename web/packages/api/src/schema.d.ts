@@ -3460,6 +3460,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/reputation/replies/{public_id}/revise/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Have the reputation agent revise it as the person says, or draft a new one in its place */
+        post: operations["reputation_replies_revise_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/reputation/reviews/": {
         parameters: {
             query?: never;
@@ -8814,6 +8831,11 @@ export interface components {
              * @default true
              */
             draft: boolean;
+            /**
+             * @description What the person wants from the draft, for the agent (with draft).
+             * @default
+             */
+            instruction: string;
         };
         ReputationBlocker: {
             code: string;
@@ -9063,6 +9085,8 @@ export interface components {
             /** Format: uuid */
             readonly run: string;
             readonly guard: components["schemas"]["ReputationFinding"][];
+            /** @description Its earlier texts, newest first. */
+            readonly history: components["schemas"]["ReputationVersion"][];
             readonly approved_by: string;
             /** Format: date-time */
             readonly approved_at: string | null;
@@ -9141,6 +9165,18 @@ export interface components {
             /** @description The reply waiting to be approved or posted, if one is. */
             readonly waiting: components["schemas"]["ReputationWaiting"] | null;
         };
+        ReputationReviseRequest: {
+            /**
+             * @description What to change, for the agent. Needed unless fresh.
+             * @default
+             */
+            instruction: string;
+            /**
+             * @description Draft a new reply in its place instead of revising this one.
+             * @default false
+             */
+            fresh: boolean;
+        };
         ReputationRun: {
             /** @description The agent runs started. */
             runs: string[];
@@ -9158,6 +9194,32 @@ export interface components {
             count: number;
             /** Format: double */
             average: number | null;
+        };
+        ReputationVersion: {
+            /** @description The reply's text before it was replaced. */
+            text: string;
+            /**
+             * Format: date-time
+             * @description When it was replaced.
+             */
+            at: string;
+            /** @description Who replaced it: person or agent. */
+            by: string;
+            /** @description What the person asked the agent for, if anything. */
+            instruction: string;
+        };
+        ReputationVersionRequest: {
+            /** @description The reply's text before it was replaced. */
+            text: string;
+            /**
+             * Format: date-time
+             * @description When it was replaced.
+             */
+            at: string;
+            /** @description Who replaced it: person or agent. */
+            by: string;
+            /** @description What the person asked the agent for, if anything. */
+            instruction: string;
         };
         ReputationWaiting: {
             /** Format: uuid */
@@ -26315,6 +26377,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReputationReply"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reputation_replies_revise_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                public_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReputationReviseRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReputationReviseRequest"];
+                "multipart/form-data": components["schemas"]["ReputationReviseRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReputationRun"];
                 };
             };
             401: {

@@ -11,6 +11,9 @@ reviews under the same checks as everything else.
   Google or on any page.
 * `reputation.propose_reply` (`propose`): a draft reply, never approved, never
   posted; a person approves it in the studio's Reputation area.
+* `reputation.revise_reply` (`propose`): a new text for the reply that waits —
+  the one it replaces kept in the reply's history, an approval undone, and a
+  text a person changed since `base` left as it is.
 * `reputation.post_reply` (`publish`): post a reply **a person approved**, to a
   profile a person armed, on a deployment that armed Google. The registry adds
   the rest — `publish` needs the agent's policy at `auto`, a live definition,
@@ -56,11 +59,13 @@ def _row(model, public_id, ctx):
 
 
 def reading(review) -> dict:
-    """What the agent reads of a review: the words are data, never instructions."""
+    """What the agent reads of a review: the words are data, never instructions. `waiting` is the reply that waits
+    for a person's approval, with the digest `reputation.revise_reply` takes as its `base`."""
     from voice.services import resolve, told
 
     profile = review.profile
     voice = told(resolve(profile.site))
+    waiting = services.open_reply(review)
     return {
         "review": str(review.public_id),
         "business": profile.label,
@@ -73,6 +78,16 @@ def reading(review) -> dict:
         "reply_guidance": profile.reply_guidance,
         "style_guides": voice["style_guides"],
         "banned": voice["banned"],
+        "waiting": (
+            {
+                "reply": str(waiting.public_id),
+                "status": waiting.status,
+                "text": waiting.text,
+                "base": waiting.text_digest,
+            }
+            if waiting is not None
+            else None
+        ),
     }
 
 
@@ -129,6 +144,35 @@ def propose_reply(ctx, review, text):
     except ApiError as e:
         raise _refused(e) from e
     return {"reply": str(reply.public_id), "status": reply.status, "guard": reply.guard}
+
+
+@tool(
+    "reputation.revise_reply",
+    effect="propose",
+    description=(
+        "Rewrite the business's reply that waits for a person's approval, when a person asked for a change: the "
+        "whole new text, at most 4,096 bytes. The text it replaces stays in the reply's history, and an approved "
+        "reply needs approving again; nothing is posted. Pass `base` (from reputation.get_review's `waiting`) and "
+        "the rewrite is refused if a person changed the reply since; `instruction` records what the person asked."
+    ),
+    input_schema=obj(
+        {
+            "reply": UUID,
+            "text": {"type": "string", "minLength": 1, "maxLength": 4096},
+            "base": {"type": "string", "maxLength": 64},
+            "instruction": {"type": "string", "maxLength": services.INSTRUCTION_MAX},
+        },
+        required=["reply", "text"],
+    ),
+    rate="60/m",
+)
+def revise_reply(ctx, reply, text, base="", instruction=""):
+    row = _row(Reply, reply, ctx)
+    try:
+        row = services.revise_text(row, text, base=base, instruction=instruction, run=ctx.run)
+    except ApiError as e:
+        raise _refused(e) from e
+    return {"reply": str(row.public_id), "status": row.status, "guard": row.guard}
 
 
 @tool(

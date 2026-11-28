@@ -696,6 +696,7 @@ platform:
   - id: reputation.replies
     what: Replies to reviews drafted by a person or the reputation agent (automatically for new reviews, or when asked), approved by someone who may respond, posted to Google through every gate.
     # 2026-11-26 (ADR 0014): the reputation agent (policy suggest; evals with recordings) drafts through reputation.propose_reply; approval of the exact text (reputation.respond_review); post on the worker through gates.py, to an armed profile on a deployment with ZER0_GBP_PUBLISH; reputation.post_reply refused until the agent earns auto. The extension asks before a post.
+    # 2026-11-27: a person steers the agent — a direction for its first draft (reviews/<id>/ask/ instruction) and a revision of the waiting reply (replies/<id>/revise/: an instruction, a studio preset, or fresh for a new draft) through reputation.revise_reply (propose), which keeps every replaced text in the reply's history (the studio's earlier versions, Use this text), undoes an approval, and keeps a person's newer text (test_platform.py::test_a_revision_keeps_a_persons_newer_text_and_a_posted_reply_is_not_revised); the eval a-persons-direction-revises-the-waiting-draft, recorded live. The extension does not ask before a revision (src/test/webview.test.ts).
     surfaces: {api: done, studio: done, extension: done, mcp: partial}
     proof:
       api: content/tests/reputation/test_platform.py::test_a_reply_goes_only_approved_armed_and_switched_on_and_the_worker_asks_again

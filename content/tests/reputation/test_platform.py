@@ -243,6 +243,90 @@ def test_changing_approved_text_needs_a_new_approval_and_the_guard_holds_approva
     assert second.status_code == 409  # one reply waits per review
 
 
+def answering(reply_text):
+    return Completion(text=json.dumps({**ANSWER, "reply": reply_text}))
+
+
+@pytest.mark.django_db
+def test_a_person_steers_the_draft_and_has_the_agent_revise_it_keeping_every_earlier_text(
+    api, worker, writer, responder, profile, google
+):
+    synced(google, profile, review_json("R1", 2, "Late."))
+    review = Review.objects.get()
+    model = FakeLLM([answering("Thank you, Dana. We are sorry for the wait; please call 555-0100.")])
+    with use_llm(model):
+        asked = worker(
+            api(writer).post,
+            f"{API}/reviews/{review.public_id}/ask/",
+            {"draft": True, "instruction": "Mention the new dispatch line."},
+            format="json",
+        )
+    assert asked.status_code == 202
+    told = model.calls[0]["messages"][0]["content"]
+    assert 'Direction: """Mention the new dispatch line."""' in told and told.endswith("draft the reply.")
+    rid = str(review.replies.get().public_id)
+    assert api(responder).post(f"{API}/replies/{rid}/approve/").json()["status"] == "approved"
+
+    model = FakeLLM([answering("Thank you, Dana. Sorry for the wait.")])
+    with use_llm(model):
+        revised = worker(api(writer).post, f"{API}/replies/{rid}/revise/", {"instruction": "Shorter."}, format="json")
+    assert revised.status_code == 202
+    told = model.calls[0]["messages"][0]["content"]
+    assert '"""Thank you, Dana. We are sorry for the wait; please call 555-0100."""' in told
+    assert 'Direction: """Shorter."""' in told and "revise the waiting draft" in told
+    run = AgentRun.objects.get(public_id=revised.json()["runs"][0])
+    assert run.status == AgentRun.SUCCEEDED and run.output["json"]["revised"] is True
+    reply = api(writer).get(f"{API}/replies/{rid}/").json()
+    assert reply["text"] == "Thank you, Dana. Sorry for the wait." and reply["status"] == "draft"  # approval undone
+    assert reply["origin"] == "agent" and reply["run"] == str(run.public_id)
+    assert [(v["text"][:24], v["by"], v["instruction"]) for v in reply["history"]] == [
+        ("Thank you, Dana. We are ", "agent", "Shorter.")
+    ]
+
+    model = FakeLLM([answering("Dana, thank you for telling us. Please call 555-0100.")])
+    with use_llm(model):
+        worker(api(writer).post, f"{API}/replies/{rid}/revise/", {"fresh": True}, format="json")
+    assert "a different answer, not a rewording" in model.calls[0]["messages"][0]["content"]
+    api(writer).patch(f"{API}/replies/{rid}/", {"text": "Thank you, Dana. Sorry for the wait."}, format="json")
+    reply = Reply.objects.get(public_id=rid)
+    assert reply.text == "Thank you, Dana. Sorry for the wait."  # a person took an earlier text back
+    assert [v["by"] for v in reply.history] == ["person", "agent", "agent"]
+
+    nothing = api(writer).post(f"{API}/replies/{rid}/revise/", {}, format="json")
+    assert nothing.status_code == 422  # say what to change, or ask for a new one
+    too_long = api(writer).post(f"{API}/replies/{rid}/revise/", {"instruction": "x" * 501}, format="json")
+    assert too_long.status_code == 422
+
+
+@pytest.mark.django_db
+def test_a_revision_keeps_a_persons_newer_text_and_a_posted_reply_is_not_revised(
+    api, writer, outsider, profile, google
+):
+    from agents.runner import execute
+
+    synced(google, profile, review_json("R1", 2, "Late."))
+    review = Review.objects.get()
+    rid = draft(api(writer), review)
+    assert (
+        api(outsider).post(f"{API}/replies/{rid}/revise/", {"instruction": "Shorter."}, format="json").status_code
+        == 404
+    )
+    asked = api(writer).post(f"{API}/replies/{rid}/revise/", {"instruction": "Shorter."}, format="json")
+    run = AgentRun.objects.get(public_id=asked.json()["runs"][0])  # queued; a person edits before it runs
+    api(writer).patch(f"{API}/replies/{rid}/", {"text": "Thank you, Dana. We will call you."}, format="json")
+    with use_llm(FakeLLM([answering("Sorry, Dana.")])):
+        execute(run)
+    run.refresh_from_db()
+    assert run.status == AgentRun.SUCCEEDED and run.output["json"]["drafted"] is False
+    assert "newer text is kept" in run.output["json"]["skipped"]
+    reply = Reply.objects.get(public_id=rid)
+    assert reply.text == "Thank you, Dana. We will call you." and [v["by"] for v in reply.history] == ["person"]
+
+    Reply.objects.filter(public_id=rid).update(status=Reply.Status.POSTED)
+    posted = api(writer).post(f"{API}/replies/{rid}/revise/", {"instruction": "Shorter."}, format="json")
+    assert posted.status_code == 409
+
+
 @pytest.mark.django_db
 def test_a_reply_someone_posted_on_google_meanwhile_holds_the_draft_until_forced(
     api, worker, writer, responder, profile, google
@@ -374,6 +458,18 @@ def test_the_agent_drafts_through_the_registry_and_cannot_post(profile, google):
     made = registry.call("reputation.propose_reply", {"review": str(review.public_id), "text": "Thank you, Dana."}, ctx)
     reply = Reply.objects.get(public_id=made["reply"])
     assert reply.origin == Reply.Origin.AGENT and reply.status == Reply.Status.DRAFT
+    waiting = registry.call("reputation.get_review", {"review": str(review.public_id)}, ctx)["waiting"]
+    assert waiting["reply"] == made["reply"] and waiting["text"] == "Thank you, Dana."
+    with pytest.raises(ToolError) as stale:
+        registry.call("reputation.revise_reply", {"reply": made["reply"], "text": "Thanks.", "base": "0" * 64}, ctx)
+    assert stale.value.code == "not_allowed"
+    revised = registry.call(
+        "reputation.revise_reply",
+        {"reply": made["reply"], "text": "Thank you, Dana, for telling us.", "base": waiting["base"]},
+        ctx,
+    )
+    assert revised["status"] == "draft"
+    assert Reply.objects.get(pk=reply.pk).history[0]["text"] == "Thank you, Dana."
     with pytest.raises(ToolError) as refused:
         registry.call("reputation.post_reply", {"reply": made["reply"]}, ctx)
     assert refused.value.code == "policy"
