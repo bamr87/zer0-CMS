@@ -236,6 +236,8 @@ def test_changing_approved_text_needs_a_new_approval_and_the_guard_holds_approva
     api(responder).post(f"{API}/replies/{rid}/approve/")
     changed = api(writer).patch(f"{API}/replies/{rid}/", {"text": "Thank you. Something else."}, format="json").json()
     assert changed["status"] == "draft"
+    reread = api(writer).get(f"{API}/replies/{rid}/").json()
+    assert reread["approved_by"] is None and reread["approved_at"] is None  # the approval was of the old text
     bad = api(writer).patch(f"{API}/replies/{rid}/", {"text": "Thanks <script>alert(1)</script>"}, format="json").json()
     assert any(f["level"] == "error" for f in bad["guard"])
     assert api(responder).post(f"{API}/replies/{rid}/approve/").status_code == 409
@@ -243,8 +245,8 @@ def test_changing_approved_text_needs_a_new_approval_and_the_guard_holds_approva
     assert second.status_code == 409  # one reply waits per review
 
 
-def answering(reply_text):
-    return Completion(text=json.dumps({**ANSWER, "reply": reply_text}))
+def answering(reply_text, **analysis):
+    return Completion(text=json.dumps({**ANSWER, **analysis, "reply": reply_text}))
 
 
 @pytest.mark.django_db
@@ -267,17 +269,21 @@ def test_a_person_steers_the_draft_and_has_the_agent_revise_it_keeping_every_ear
     rid = str(review.replies.get().public_id)
     assert api(responder).post(f"{API}/replies/{rid}/approve/").json()["status"] == "approved"
 
-    model = FakeLLM([answering("Thank you, Dana. Sorry for the wait.")])
+    model = FakeLLM([answering("Thank you, Dana. Sorry for the wait.", sentiment="negative", summary="Rewritten.")])
     with use_llm(model):
         revised = worker(api(writer).post, f"{API}/replies/{rid}/revise/", {"instruction": "Shorter."}, format="json")
     assert revised.status_code == 202
     told = model.calls[0]["messages"][0]["content"]
     assert '"""Thank you, Dana. We are sorry for the wait; please call 555-0100."""' in told
+    assert "The draft is the business's own" in told  # a fact a person gave is not stripped as unsourced
     assert 'Direction: """Shorter."""' in told and "revise the waiting draft" in told
+    review.refresh_from_db()
+    assert review.analysis["sentiment"] == "mixed" and review.analysis["summary"] == ANSWER["summary"]  # kept
     run = AgentRun.objects.get(public_id=revised.json()["runs"][0])
     assert run.status == AgentRun.SUCCEEDED and run.output["json"]["revised"] is True
     reply = api(writer).get(f"{API}/replies/{rid}/").json()
     assert reply["text"] == "Thank you, Dana. Sorry for the wait." and reply["status"] == "draft"  # approval undone
+    assert reply["approved_by"] is None and reply["approved_at"] is None
     assert reply["origin"] == "agent" and reply["run"] == str(run.public_id)
     assert [(v["text"][:24], v["by"], v["instruction"]) for v in reply["history"]] == [
         ("Thank you, Dana. We are ", "agent", "Shorter.")

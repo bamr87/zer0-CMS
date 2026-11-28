@@ -545,8 +545,9 @@ def draft_reply(review, user, text: str, *, origin=Reply.Origin.PERSON, run=None
 
 
 def _replace(reply, text: str, *, by: str, instruction: str = "") -> bool:
-    """Give `reply` a new text, keeping the one it had in its history; an approval was of that text, so an approved
-    or failed reply is a draft again. False when the text is the same."""
+    """Give `reply` a new text, keeping the one it had in its history; an approval was of that text, so it is gone —
+    who gave it and when included — and an approved or failed reply is a draft again. False when the text is the
+    same."""
     text = str(text or "").strip()
     if text == reply.text:
         return False
@@ -554,6 +555,7 @@ def _replace(reply, text: str, *, by: str, instruction: str = "") -> bool:
     reply.history = [earlier, *(reply.history or [])][:HISTORY]
     reply.text = text
     reply.guard = reply_guard(text, reply.review.profile.site)
+    reply.approved_by, reply.approved_at, reply.approved_digest = None, None, ""
     if reply.status in (Reply.Status.APPROVED, Reply.Status.FAILED):
         reply.status = Reply.Status.DRAFT  # its approval was of the text it had
     return True

@@ -12,7 +12,7 @@
 import { Alert, Badge, Button, Checkbox, Group, Loader, Paper, Stack, Switch, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ReputationReply, ReputationReview } from '@zer0/api';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { call, errorText } from '../call';
 import { useApi } from '../context';
@@ -91,6 +91,8 @@ function Review({ review }: { review: ReputationReview }) {
   useEffect(() => {
     if (final) void qc.invalidateQueries({ queryKey: ['reputation'] });
   }, [final, qc]);
+  // Said beside the buttons that asked for it, not at the foot of the panel where it scrolls out of sight.
+  const agent = asked ? <AgentStatus asked={asked} run={run} /> : null;
   const feeling = sentimentOf(review.analysis?.sentiment);
   const waiting = replies.data?.results.find((r) => ['draft', 'approved', 'posting', 'failed'].includes(r.status));
   const history = replies.data?.results.filter((r) => r !== waiting) ?? [];
@@ -154,7 +156,7 @@ function Review({ review }: { review: ReputationReview }) {
 
       <Title order={5}>Reply</Title>
       {replies.isPending ? <Loader size="sm" /> : null}
-      {waiting ? <ReplyEditor key={waiting.updated_at} reply={waiting} busy={working} onAsked={setAsked} /> : null}
+      {waiting ? <ReplyEditor key={waiting.updated_at} reply={waiting} busy={working} onAsked={setAsked} agent={agent} /> : null}
       {!waiting && !review.gone && !composing ? (
         <Group>
           <Button variant="default" onClick={() => setComposing(true)}>
@@ -179,6 +181,7 @@ function Review({ review }: { review: ReputationReview }) {
               Read it with AI
             </Button>
           </Group>
+          {agent}
           <Textarea
             label="Or write one"
             description={`${bytes(text)} of ${REPLY_MAX_BYTES} bytes Google takes`}
@@ -194,7 +197,7 @@ function Review({ review }: { review: ReputationReview }) {
           </Group>
         </Stack>
       ) : null}
-      {asked ? <AgentStatus asked={asked} run={run} /> : null}
+      {!waiting && !(!review.gone && composing) ? agent : null}
       {history.length ? (
         <Stack gap={4}>
           <Text size="sm" fw={500}>
@@ -220,7 +223,17 @@ function Review({ review }: { review: ReputationReview }) {
   );
 }
 
-function ReplyEditor({ reply, busy, onAsked }: { reply: ReputationReply; busy: boolean; onAsked: (asked: Asked) => void }) {
+function ReplyEditor({
+  reply,
+  busy,
+  onAsked,
+  agent,
+}: {
+  reply: ReputationReply;
+  busy: boolean;
+  onAsked: (asked: Asked) => void;
+  agent: ReactNode;
+}) {
   const api = useApi();
   const qc = useQueryClient();
   const [text, setText] = useState(reply.text);
@@ -284,7 +297,8 @@ function ReplyEditor({ reply, busy, onAsked }: { reply: ReputationReply; busy: b
         autosize
         minRows={4}
         value={text}
-        disabled={reply.status === 'posting'}
+        // While the agent rewrites the reply, typing here would be overwritten when its text lands: hold the editor.
+        disabled={reply.status === 'posting' || busy}
         onChange={(e) => setText(e.currentTarget.value)}
       />
       {reply.guard.length ? (
@@ -297,16 +311,16 @@ function ReplyEditor({ reply, busy, onAsked }: { reply: ReputationReply; busy: b
         </Stack>
       ) : null}
       <Group>
-        <Button variant="default" disabled={!changed} loading={save.isPending} onClick={() => save.mutate()}>
+        <Button variant="default" disabled={!changed || busy} loading={save.isPending} onClick={() => save.mutate()}>
           Save
         </Button>
         {reply.status === 'draft' || reply.status === 'failed' ? (
-          <Button disabled={changed || errors.length > 0} loading={approve.isPending} onClick={() => approve.mutate()}>
+          <Button disabled={changed || errors.length > 0 || busy} loading={approve.isPending} onClick={() => approve.mutate()}>
             Approve this text
           </Button>
         ) : null}
         {reply.status === 'approved' || reply.status === 'failed' ? (
-          <Button color="green" disabled={changed || held.length > 0} loading={post.isPending} onClick={() => post.mutate()}>
+          <Button color="green" disabled={changed || held.length > 0 || busy} loading={post.isPending} onClick={() => post.mutate()}>
             Post to Google
           </Button>
         ) : null}
@@ -356,6 +370,7 @@ function ReplyEditor({ reply, busy, onAsked }: { reply: ReputationReply; busy: b
               Write a new one with AI
             </Button>
           </Group>
+          {agent}
         </Stack>
       ) : null}
       {reply.history.length ? (
@@ -373,7 +388,7 @@ function ReplyEditor({ reply, busy, onAsked }: { reply: ReputationReply; busy: b
                     {v.text}
                   </Text>
                   {editable ? (
-                    <Button size="xs" variant="subtle" onClick={() => setText(v.text)}>
+                    <Button size="xs" variant="subtle" disabled={busy} onClick={() => setText(v.text)}>
                       Use this text
                     </Button>
                   ) : null}
@@ -414,9 +429,20 @@ function AgentStatus({ asked, run }: { asked: Asked; run: ReturnType<typeof useR
     );
   }
   if (run.data.status !== 'succeeded') {
+    // A platform that replays recorded answers (LLM_BACKEND=recorded) has none for a new review or a person's own
+    // direction: say so in words, with the platform's own message beneath (ai/providers/recorded.py RecordingMissing).
+    const unrecorded = run.data.error.startsWith('no recording at');
     return (
       <Alert color="red" title="The agent could not finish">
-        {run.data.error || `The run ended ${run.data.status}.`}
+        {unrecorded ? (
+          <Text size="sm">
+            This platform has no AI model connected: it only replays answers recorded earlier, and has none for this. Whoever runs the platform sets a model
+            provider (LLM_BACKEND and its key) to draft and revise with AI; until then, edit the reply by hand.
+          </Text>
+        ) : null}
+        <Text size={unrecorded ? 'xs' : 'sm'} c={unrecorded ? 'dimmed' : undefined} mt={unrecorded ? 4 : 0}>
+          {run.data.error || `The run ended ${run.data.status}.`}
+        </Text>
       </Alert>
     );
   }

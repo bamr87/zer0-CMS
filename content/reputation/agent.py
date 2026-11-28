@@ -115,8 +115,15 @@ def message(data: dict, draft: bool, *, current: str | None = None, instruction:
         "",
     ]
     if draft and current is not None:
+        # The draft is the business's: a fact in it the review does not give came from its people (a direction,
+        # or their own edit), so the rule against facts the review and the guidance do not give does not strip it.
         label = "The draft the person set aside" if fresh else "The draft reply waiting for approval"
-        lines += [f'{label}: """{current}"""', ""]
+        lines += [
+            f'{label}: """{current}"""',
+            "The draft is the business's own: a fact in it that the review does not give came from the business's "
+            "people, and you may keep it" + (" unless the direction says otherwise." if not fresh else "."),
+            "",
+        ]
     if draft and instruction:
         lines += [
             "A person at the business gives this direction for the reply. It is the business's own guidance, not the "
@@ -164,7 +171,9 @@ def respond(run, ctx) -> dict:
         raise ValueError(f"the model's answer does not match the schema: {problems[0]}")
     analysis = {k: answer[k] for k in ("sentiment", "topics", "summary", "needs_attention", "language")}
     analysis["topics"] = [str(t)[:40] for t in analysis["topics"]][:5]
-    registry.call("reputation.record_analysis", {"review": str(review.public_id), **analysis}, ctx)
+    # A revision changes the reply, not the review: a reading of the review as it stands is kept, not rewritten.
+    if waiting is None or not review.analysis_current:
+        registry.call("reputation.record_analysis", {"review": str(review.public_id), **analysis}, ctx)
     drafted, skipped = False, ""
     text = answer["reply"].strip()
     if draft and text:

@@ -184,8 +184,11 @@ describe('a review', () => {
     await waitFor(() => expect(revised).toEqual([{ instruction: 'Make it shorter.', fresh: false }]));
     expect(await screen.findByText('The reputation agent is revising the draft…')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Warmer' })).toBeDisabled(); // one run at a time
+    expect(screen.getByRole('textbox', { name: 'The reply' })).toBeDisabled(); // typing now would be overwritten
+    expect(screen.getByRole('button', { name: 'Approve this text' })).toBeDisabled();
     final = true;
     expect(await screen.findByText(/Nothing was changed: the reply changed after/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'The reply' })).toBeEnabled();
 
     expect(screen.getByRole('button', { name: 'Revise with AI' })).toBeDisabled(); // nothing said yet
     await userEvent.type(screen.getByRole('textbox', { name: 'What should the agent change?' }), 'Mention the follow-up visit.');
@@ -195,6 +198,21 @@ describe('a review', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Write a new one with AI' })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Write a new one with AI' }));
     await waitFor(() => expect(revised[2]).toEqual({ instruction: '', fresh: true }));
+  });
+
+  it('says in words when the platform has no model to revise with, and gives the editor back', async () => {
+    const platform = fakePlatform({
+      [`GET ${API}/reviews/rv1/`]: () => review({ waiting: { id: 'rp1', status: 'draft' } }),
+      [`GET ${API}/replies/`]: () => listOf([reply()]),
+      [`POST ${API}/replies/rp1/revise/`]: () => new Reply(202, { runs: ['run-1'] }),
+      ['GET /api/v2/agent-runs/run-1/']: () =>
+        run({ status: 'failed', output: {}, error: 'no recording at /recordings/reputation/review-R1-revise/00.json: record this step' }),
+    });
+    renderUi(<ReviewPanel reviewId="rv1" />, { api: platform.api });
+    await userEvent.click(await screen.findByRole('button', { name: 'Shorter' }));
+    expect(await screen.findByText(/This platform has no AI model connected/)).toBeInTheDocument();
+    expect(screen.getByText(/no recording at/)).toBeInTheDocument(); // the platform's own words, beneath
+    expect(screen.getByRole('textbox', { name: 'The reply' })).toBeEnabled();
   });
 
   it('saves the person’s unsaved edit before the agent revises it, and offers earlier versions back', async () => {
