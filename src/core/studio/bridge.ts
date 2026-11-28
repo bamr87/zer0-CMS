@@ -81,6 +81,8 @@ const LIVE_CHANGES: ReadonlyArray<readonly [RegExp, string]> = [
   // A reply to a Google review is public the moment Google takes it, and a profile edit changes what every searcher sees.
   [/^\/api\/v2\/reputation\/replies\/([^/]+)\/post\/$/, 'Post reply $1 to its Google review, in public, from $origin?'],
   [/^\/api\/v2\/reputation\/edits\/([^/]+)\/apply\/$/, "Apply profile edit $1 to the business's public Google profile from $origin?"],
+  // A flip writes an outlet's GitHub Actions variables: its content loops start or stop on their next run.
+  [/^\/api\/v2\/switches\/apply\/$/, "Flip an outlet's content switches on GitHub from $origin? Its loops start or stop on their next run."],
 ];
 /** A story's move that puts its page live, by the `status` the body asks for. */
 const STORY_MOVE = /^\/api\/v2\/newsroom\/stories\/([^/]+)\/move\/$/;

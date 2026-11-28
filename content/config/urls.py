@@ -22,6 +22,7 @@
 /api/v2/automations/ automations: triggers, conditions, actions, runs, YAML, each webhook trigger's endpoint
 /api/v2/aieo/     AIEO: scores, audits, patterns, rewrites, agents, citations, connectors, priorities, reports
 /api/v2/reputation/ a site's Google Business Profile: reviews, their analysis, replies, profile edits, insights, Google's OAuth callback
+/api/v2/switches/ the content outlets' GitHub Actions switches: the hub's map, preview and apply a flip
 /api/v2/openapi.json, /api/v2/docs/  the OpenAPI document and its UI (ops/openapi.py)
 /graphql/         GraphQL (Grapple + api/graphql.py); /graphiql/ in DEBUG
 /mcp/             MCP over Streamable HTTP (mcp_server/)
@@ -79,6 +80,7 @@ urlpatterns = [
     path("api/v2/automations/", include("automations.urls")),
     path("api/v2/aieo/", include("aieo.urls")),
     path("api/v2/reputation/", include("reputation.urls")),
+    path("api/v2/switches/", include("switches.urls")),
     path("api/v2/", include("api.urls")),
     path("api/v2/", router.urls),
     path("graphql/", ContentGraphQLView.as_view(), name="graphql"),
