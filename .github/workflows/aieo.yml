@@ -93,10 +93,9 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install linting tools
-        # ruff floats per the fleet ALWAYS-LATEST policy; its rule set is
-        # pinned in ruff.toml instead of by version. black stays pinned as it
-        # was in the original repository.
-        run: pip install black==26.10.0 ruff mypy
+        # black, ruff and mypy float per the fleet ALWAYS-LATEST policy, as in
+        # backend/requirements.txt; ruff's rule set is pinned in ruff.toml.
+        run: pip install black ruff mypy
       - run: black --check backend/
       - run: ruff check backend/
       - name: Type check (advisory)

@@ -186,9 +186,8 @@ pages/_notes/.DS_Store
 # Node modules
 node_modules/
 
-# The React frontend's manifest and lockfile ARE tracked: the Docker build runs
-# `npm ci` from them, so ignoring them would make the image unbuildable.
-# Build output is not.
+# The React frontend's manifest is tracked; no lockfile is committed (the
+# Docker build runs `npm install`). Build output is not.
 src/frontend/dist/
 .venv*
 .azure

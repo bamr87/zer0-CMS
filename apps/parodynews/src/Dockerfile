@@ -10,10 +10,10 @@ FROM node:22-slim AS frontend
 
 WORKDIR /build
 
-# Install dependencies from the lockfile first so this layer is cached
-# whenever only application code changed.
-COPY frontend/package.json frontend/package-lock.json* ./
-RUN npm ci --no-audit --no-fund
+# Install dependencies first so this layer is cached whenever only the
+# manifest is unchanged. No lockfile is committed (always-latest policy).
+COPY frontend/package.json ./
+RUN npm install --no-audit --no-fund
 
 COPY frontend/ ./
 RUN npm run build
