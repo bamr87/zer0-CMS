@@ -110,6 +110,18 @@ export type DistributionBlocker = Schemas['DistributionBlocker'];
 export type DistributionFinding = Schemas['DistributionFinding'];
 export type DistributionLedgerEntry = Schemas['DistributionLedgerEntry'];
 export type DistributionStatistic = Schemas['DistributionStatistic'];
+// Reputation (/api/v2/reputation/): a site's Google Business Profile, its reviews, replies, edits, insights.
+export type ReputationProfile = Schemas['ReputationProfile'];
+export type ReputationLocation = Schemas['ReputationLocation'];
+export type ReputationReview = Schemas['ReputationReview'];
+export type ReputationAnalysis = Schemas['ReputationAnalysis'];
+export type ReputationReply = Schemas['ReputationReply'];
+export type ReputationReplyStatus = Schemas['ReputationReplyStatusEnum'];
+export type ReputationEdit = Schemas['ReputationEdit'];
+export type ReputationEditStatus = Schemas['ReputationEditStatusEnum'];
+export type ReputationSentiment = Schemas['ReputationSentimentEnum'];
+export type ReputationBlocker = Schemas['ReputationBlocker'];
+export type ReputationInsights = Schemas['ReputationInsights'];
 // Automations (PLAN G16): a trigger and an action are unions by `kind`.
 export type Automation = Schemas['Automation'];
 export type AutomationTrigger = Automation['trigger'];

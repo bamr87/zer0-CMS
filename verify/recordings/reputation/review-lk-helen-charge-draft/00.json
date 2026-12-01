@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"negative\",\"topics\":[\"service charge\",\"pricing transparency\",\"tipping\",\"large party\"],\"summary\":\"Helen's party of six was charged an automatic 20% service charge that wasn't on the menu or mentioned at booking, so they tipped on top of it unknowingly and felt it was sneaky.\",\"needs_attention\":true,\"language\":\"en\",\"reply\":\"Hello Helen, thank you for sharing this. We're sorry the service charge for your party of six was not clear to you, and we understand why that was frustrating. We'd like to talk it through with you. Please call the restaurant at (303) 555-0130 and ask for the manager on duty.\\n\\nThe Larkhollow Kitchen crew\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 354,
+    "cost_usd": "0.0078473",
+    "model": "claude-sonnet-5-5"
+  }
+}

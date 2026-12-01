@@ -43,10 +43,12 @@ export {
   type OutboxTab,
 } from './context';
 export type { DistributionTab } from './context';
+export type { ReputationTab } from './context';
 export { CreatePage } from './CreatePage';
 export { DiffView } from './DiffView';
 export { Distribute } from './distribution/Compose';
 export { Distribution } from './distribution/Distribution';
+export { Reputation } from './reputation/Reputation';
 export { FieldsPanel, fromLocalInput, toLocalInput, type FieldValues } from './FieldsPanel';
 export { CaptureIdea } from './ideas/CaptureIdea';
 export { IdeasWorkspace } from './ideas/IdeasWorkspace';

@@ -745,6 +745,28 @@ suite('studio: the host side of the webview transport (G10)', () => {
     assert.equal(agreed.sent.length, 4);
   });
 
+  test('posting a Google review reply and applying a profile edit ask; drafting, revising, approving and syncing do not', async () => {
+    const declined = fake({ answer: false });
+    const bridge = new StudioBridge(declined.deps);
+    await bridge.receive(api('/api/v2/reputation/replies/r-1/post/', 'POST', '{"force":false}'));
+    await bridge.receive(api('/api/v2/reputation/edits/e-1/apply/', 'POST', '{"force":true}'));
+    assert.deepEqual(declined.asked, [
+      `Post reply r-1 to its Google review, in public, from ${ORIGIN}?`,
+      `Apply profile edit e-1 to the business's public Google profile from ${ORIGIN}?`,
+    ]);
+    assert.equal(declined.sent.length, 0, 'a declined live change reached the platform');
+
+    const agreed = fake({ answer: true });
+    const quiet = new StudioBridge(agreed.deps);
+    await quiet.receive(api('/api/v2/reputation/replies/', 'POST', '{"review":"v-1","text":"Thanks"}'));
+    await quiet.receive(api('/api/v2/reputation/replies/r-1/approve/', 'POST'));
+    await quiet.receive(api('/api/v2/reputation/reviews/v-1/ask/', 'POST', '{"draft":true}'));
+    await quiet.receive(api('/api/v2/reputation/replies/r-1/revise/', 'POST', '{"instruction":"Shorter.","fresh":false}'));
+    await quiet.receive(api('/api/v2/reputation/profiles/p-1/sync/', 'POST'));
+    assert.deepEqual(agreed.asked, []);
+    assert.equal(agreed.sent.length, 5);
+  });
+
   test("main's other live changes ask too: a story moved live, a distribution post published, scheduled or approved, a newsletter issue sent, a content switch flipped", async () => {
     const declined = fake({ answer: false });
     const bridge = new StudioBridge(declined.deps);

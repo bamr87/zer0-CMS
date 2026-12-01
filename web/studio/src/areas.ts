@@ -16,6 +16,7 @@ import {
   IconSend,
   IconSettings,
   IconSparkles,
+  IconStar,
   IconTarget,
   IconToggleRight,
   IconWorld,
@@ -77,5 +78,11 @@ export const AREAS: Area[] = [
   },
   { path: '/media', label: 'Media', summary: 'The library, generation runs, compositions, the SVG studio.', icon: IconPhoto, milestone: 'G6' },
   { path: '/distribution', label: 'Distribution', summary: 'Channels, the queue, the ledger, statistics.', icon: IconSend },
+  {
+    path: '/reputation',
+    label: 'Reputation',
+    summary: 'Google reviews and the replies drafted to them, what the reviews say, the business profile.',
+    icon: IconStar,
+  },
   { path: '/admin', label: 'Admin', summary: 'People, groups and permissions, tokens, the audit log, jobs.', icon: IconSettings, milestone: 'G3' },
 ];

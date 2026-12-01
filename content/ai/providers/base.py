@@ -146,6 +146,8 @@ class Provider:
     options: ClassVar[dict] = {}
     # Vendor prefixes a LiteLLM-style model id may carry (`anthropic/…`), stripped by `model_for`.
     model_prefixes: ClassVar[tuple[str, ...]] = ()
+    # The health check's output budget: one word, unless the model counts its thinking in it (vertex).
+    health_max_tokens: ClassVar[int] = 16
 
     def __init__(self, *, settings: Settings | None = None):
         self.settings = settings or Settings(slug=self.slug)
@@ -213,7 +215,7 @@ class Provider:
             model=self.model_for(),
             system="Reply with the single word OK.",
             messages=[{"role": "user", "content": "Health check."}],
-            params={"max_tokens": 16},
+            params={"max_tokens": self.health_max_tokens},
         )
         return {
             "ok": True,

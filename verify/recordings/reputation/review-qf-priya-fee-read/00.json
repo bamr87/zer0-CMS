@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"mixed\",\"topics\":[\"diagnostic fee\",\"pricing transparency\",\"booking communication\",\"invoice\",\"repair quality\"],\"summary\":\"Priya said the repair was fine but she was surprised by an $89 diagnostic fee that was not mentioned when she booked by phone.\",\"needs_attention\":true,\"language\":\"en\",\"reply\":\"\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 243,
+    "cost_usd": "0.0026433",
+    "model": "claude-sonnet-5-5"
+  }
+}

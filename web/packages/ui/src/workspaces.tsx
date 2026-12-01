@@ -41,6 +41,7 @@ import { TrialView } from './outbox/TrialView';
 import { Overview } from './Overview';
 import { PageEditor } from './PageEditor';
 import { PageList } from './PageList';
+import { Reputation } from './reputation/Reputation';
 import { ResearchWorkspace } from './research/ResearchWorkspace';
 import { SourceView } from './research/SourceView';
 import { RunList, RunTimeline } from './RunTimeline';
@@ -70,6 +71,7 @@ export type WorkspaceId =
   | 'outbox'
   | 'sites'
   | 'distribution'
+  | 'reputation'
   | 'account';
 
 export interface Workspace {
@@ -112,6 +114,9 @@ export const HOME: { readonly [To in Destination['to']]: WorkspaceId } = {
   distribution: 'distribution',
   'distribution-post': 'distribution',
   channel: 'distribution',
+  reputation: 'reputation',
+  'reputation-review': 'reputation',
+  'reputation-profile': 'reputation',
   automation: 'ai',
   aieo: 'sites',
   switches: 'sites',
@@ -283,6 +288,18 @@ function DistributionWorkspace({ siteId, at }: WorkspaceProps) {
   );
 }
 
+function ReputationWorkspace({ siteId, at }: WorkspaceProps) {
+  // `connecting` is the studio's: Google's consent screen returns the person to the studio in their browser.
+  return (
+    <Reputation
+      siteId={siteId}
+      tab={at?.to === 'reputation' ? at.tab : undefined}
+      reviewId={at?.to === 'reputation-review' ? at.id : undefined}
+      profileId={at?.to === 'reputation-profile' ? at.id : undefined}
+    />
+  );
+}
+
 /** The person's account (G3): with no browser session (the extension), its API tokens; the rest is the studio's. */
 function AccountView({ at }: WorkspaceProps) {
   const [section, setSection] = useSection(at, (to) => (to.to === 'account' ? (to.section ?? 'security') : undefined), 'security');
@@ -364,6 +381,13 @@ export const WORKSPACES: readonly Workspace[] = [
     summary: 'Channels, the queue, the ledger, statistics.',
     shows: showing('distribution'),
     View: DistributionWorkspace,
+  },
+  {
+    id: 'reputation',
+    label: 'Reputation',
+    summary: 'Google reviews and the replies drafted to them, what the reviews say, the business profile.',
+    shows: showing('reputation'),
+    View: ReputationWorkspace,
   },
   {
     id: 'account',

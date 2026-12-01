@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"mixed\",\"topics\":[\"diagnostic fee\",\"pricing transparency\",\"booking call\",\"invoice\",\"repair quality\"],\"summary\":\"Priya said the repair itself was fine, but she was upset by an $89 diagnostic fee that wasn't mentioned when she booked by phone.\",\"needs_attention\":true,\"language\":\"en\",\"reply\":\"Hello Priya, thank you for your feedback. We're glad the repair itself went well, and we're sorry the invoice felt like a surprise. Clear communication matters to us, and we'd like to talk this through with you. Please call our office at (303) 555-0100 so a person can make it right.\\n\\nThe Quillfeather team\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 486,
+    "cost_usd": "0.0050731",
+    "model": "claude-sonnet-5-5"
+  }
+}
