@@ -9,7 +9,12 @@ set, is a service-account key (JSON), encrypted like every credential and sent
 as LiteLLM's `vertex_credentials`. The project is the row's `project`, else
 `VERTEXAI_PROJECT` or `GOOGLE_CLOUD_PROJECT`; the location `extra.location`,
 else `VERTEXAI_LOCATION`, else `global` — Google's recommended endpoint, which
-serves every current Gemini model.
+serves every current Gemini model. A location is a Google Cloud region
+(`us-central1`), a multi-region (`us`, `eu`) or `global`, and nothing else:
+a row's is checked when the row is saved, and the one in use before every
+request (`LOCATION`). LiteLLM makes the endpoint's host of it, so the platform
+holds it to that shape itself rather than leave it to the library — another
+host would receive the deployment's Google credentials and the prompts.
 
 The platform's agent definitions name Claude models. This adapter serves each
 with the Gemini model of the same tier (`TIERS`; a row's `extra.model_map`, an
@@ -50,6 +55,10 @@ TIERS = (
     (re.compile(r"^(anthropic/)?claude-haiku"), "gemini-3.5-flash-lite"),
 )
 CAPS = {"structured_output": True, "tools": True, "vision": True, "context": 1_000_000}
+# Where Vertex AI serves a call: a region (`us-central1`, `northamerica-northeast1`), a multi-region or `global`.
+# LiteLLM makes the host of it (`https://{location}-aiplatform.googleapis.com`), so a `/`, `.`, `:`, `@` or `#` is
+# never let through: matched whole (`fullmatch`) before every request, and as the row's option's pattern on save.
+LOCATION = re.compile(r"global|us|eu|[a-z]+(?:-[a-z]+)*[0-9]+")
 PRICES = {  # the global endpoint's online prediction list prices, USD per million tokens (input, output)
     "gemini-4-argon": ("Gemini 4 Argon", "4", "20"),
     "gemini-4-carbon": ("Gemini 4 Carbon", "4", "20"),
@@ -80,7 +89,7 @@ class VertexProvider(LiteLLMProvider):
     health_max_tokens = 1024  # Gemini counts its thinking inside the output budget: 16 tokens end before "OK"
     static_models = tuple(ModelInfo(i, name, CAPS, Decimal(a), Decimal(b)) for i, (name, a, b) in PRICES.items())
     options = {
-        "location": {"type": "string", "minLength": 1, "maxLength": 40},
+        "location": {"type": "string", "minLength": 1, "maxLength": 40, "pattern": f"^(?:{LOCATION.pattern})$"},
         "model_map": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
     }
 
@@ -106,7 +115,15 @@ class VertexProvider(LiteLLMProvider):
                 "no Google Cloud project for Vertex AI: set the provider's project or VERTEXAI_PROJECT",
                 provider=self.slug,
             )
-        return project, self.settings.extra.get("location") or os.environ.get("VERTEXAI_LOCATION") or "global"
+        location = self.settings.extra.get("location") or os.environ.get("VERTEXAI_LOCATION") or "global"
+        # A row saved past its validation, or the deployment's variable, is held to the same shape: it names the host.
+        if not isinstance(location, str) or not LOCATION.fullmatch(location):
+            raise NotConfigured(
+                "the Vertex AI location is not a Google Cloud region (us-central1), a multi-region (us, eu) or "
+                "global: set the provider's location or VERTEXAI_LOCATION to one",
+                provider=self.slug,
+            )
+        return project, location
 
     def _request(self, model, system, messages, tools, schema, params) -> dict:
         project, location = self._place()

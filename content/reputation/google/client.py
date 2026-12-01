@@ -93,12 +93,15 @@ class HTTPError(Error):
 
 
 LOOPBACK = ("localhost", "127.0.0.1", "::1")
+# A service on this machine's network, as compose names one: one DNS label that starts with a letter. Never an
+# address, which could be anywhere — an IPv6 literal (`[2001:db8::1]`), or an IPv4 one as an integer (`134744072`).
+SERVICE = re.compile(r"[a-z][a-z0-9_-]{0,62}")
 
 
 def simulator() -> str:
     """The simulated Business Profile's base URL (`ZER0_GBP_SIMULATOR`, reputation/simulator/), or "" for Google.
-    Only this machine or a service on its network (a host name with no dot, as compose names one): a profile's
-    tokens are never sent anywhere public but Google."""
+    Only this machine or a service on its network (`SERVICE`): a profile's tokens are never sent anywhere public but
+    Google."""
     try:
         from django.conf import settings
 
@@ -109,7 +112,7 @@ def simulator() -> str:
         return ""
     parts = urlsplit(base)
     host = parts.hostname or ""
-    if parts.scheme not in ("http", "https") or not host or not (host in LOOPBACK or "." not in host):
+    if parts.scheme not in ("http", "https") or not host or not (host in LOOPBACK or SERVICE.fullmatch(host)):
         raise Refused(f"ZER0_GBP_SIMULATOR must be this machine or a service on its network, not {host or base!r}")
     return base.rstrip("/")
 

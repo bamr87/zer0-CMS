@@ -137,10 +137,12 @@ def test_the_simulator_holds_a_client_to_what_google_would(tmp_path):
 def test_the_platform_reaches_a_simulator_only_on_this_machine_or_its_network():
     with override_settings(GOOGLE_BUSINESS_SIMULATOR=""):
         assert simulator() == ""
-    for allowed in ("http://127.0.0.1:8765", "http://localhost:8765/", "http://gbp-sim:8765"):
+    for allowed in ("http://127.0.0.1:8765", "http://localhost:8765/", "http://gbp-sim:8765", "http://[::1]:8765"):
         with override_settings(GOOGLE_BUSINESS_SIMULATOR=allowed):
             assert simulator() == allowed.rstrip("/")
-    for refused in ("https://gbp.example.com", "http://10.0.0.5.nip.io", "ftp://localhost"):
+    # An address without a dot is still an address, and could be anywhere: an IPv6 literal, 8.8.8.8 as an integer.
+    public = ("http://[2001:db8::1]:8765", "http://134744072:8765", "http://0x8080808", "http://0:8765")
+    for refused in ("https://gbp.example.com", "http://10.0.0.5.nip.io", "ftp://localhost", *public):
         with override_settings(GOOGLE_BUSINESS_SIMULATOR=refused), pytest.raises(Refused):
             send("GET", "https://mybusinessaccountmanagement.googleapis.com/v1/accounts", {}, None)
 

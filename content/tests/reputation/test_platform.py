@@ -21,6 +21,8 @@ from django.urls import reverse
 from agents.llm import Completion, FakeLLM, use_llm
 from agents.models import AgentDefinition, AgentRun
 from agents.registry import ToolContext, ToolError, registry
+from cms.models import BrandRules
+from ops.errors import Conflict
 from outbox.consumers import handle_envelope
 from outbox.models import OutboxEvent
 from reputation import services
@@ -128,6 +130,24 @@ def test_disconnecting_forgets_the_credential_disarms_and_gives_the_grant_back(a
     assert f"token={REFRESH.replace('/', '%2F')}" in revoke.calls[0].request.content.decode()
 
 
+@pytest.mark.django_db
+def test_reconnecting_as_someone_who_manages_the_location_from_another_account_takes_that_account(profile, google):
+    agency = "accounts/333"
+    google.post("https://oauth2.googleapis.com/token").respond(
+        200, json={"access_token": ACCESS, "refresh_token": REFRESH, "expires_in": 3599, "scope": plan.SCOPE}
+    )
+    google.get(f"https://{plan.ACCOUNTS_HOST}/v1/accounts").respond(
+        200, json={"accounts": [{"name": agency, "accountName": "Northwind's agency"}]}
+    )
+    google.get(f"https://{plan.INFO_HOST}/v1/{agency}/locations").respond(200, json={"locations": [LOCATION_JSON]})
+    profile.set_pending({"code": "4/c0de", "verifier": "v" * 43, "redirect_uri": "https://cms.example/oauth/"})
+    profile.save()
+    services.exchange(Profile.objects.get(pk=profile.pk))
+    profile.refresh_from_db()
+    # The reviews and replies are asked for through the account the new token reaches the location by.
+    assert (profile.account, profile.location, profile.connected, profile.last_error) == (agency, LOCATION, True, "")
+
+
 # ── the sync and the agent ─────────────────────────────────────────────────
 
 
@@ -152,6 +172,35 @@ def test_a_sync_keeps_the_profile_and_reviews_and_announces_new_ones_the_first_a
     later = [e.data for e in OutboxEvent.objects.filter(type="content.review.received") if not e.data["backlog"]]
     assert sorted((e["new"], e["rating"]) for e in later) == [(False, 3), (True, 4)]
     assert Review.objects.get(google_id="R1").gone
+
+
+@pytest.mark.django_db
+def test_a_review_on_two_pages_is_kept_once_and_a_profile_that_fails_never_stops_the_others(
+    profile, google, monkeypatch
+):
+    google.get(LOCATION_URL).respond(200, json=LOCATION_JSON)
+    # R0 arrived while Google paged by update time, and pushed R1 onto the second page as well.
+    google.get(REVIEWS, params={"pageToken": "p2"}).respond(
+        200, json=reviews_page(review_json("R1", 5, "Great"), review_json("R2", 2, "Late"))
+    )
+    google.get(REVIEWS).respond(
+        200, json=reviews_page(review_json("R0", 4, "New"), review_json("R1", 5, "Great"), token="p2")
+    )
+    got = services.sync(Profile.objects.get(pk=profile.pk))
+    assert (got["read"], got["new"]) == (3, 3)
+    assert sorted(Review.objects.values_list("google_id", flat=True)) == ["R0", "R1", "R2"]
+
+    Profile.objects.create(site=profile.site, name="Zephyr", location="locations/333", credential_encrypted="sealed")
+    seen = []
+
+    def sync(row):
+        seen.append(row.name)
+        if row.name == "Northwind":
+            raise RuntimeError("a bug, not Google")
+        return {}
+
+    monkeypatch.setattr(services, "sync", sync)
+    assert services.sync_due() == 1 and seen == ["Northwind", "Zephyr"]
 
 
 @pytest.mark.django_db
@@ -354,6 +403,30 @@ def test_a_reply_someone_posted_on_google_meanwhile_holds_the_draft_until_forced
 
 
 @pytest.mark.django_db
+def test_a_ban_added_after_the_approval_holds_the_post_and_the_worker_until_forced(
+    api, worker, writer, responder, profile, google
+):
+    synced(google, profile, review_json("R1", 2, "Late."))
+    rid = draft(api(writer), Review.objects.get())  # "… We are sorry for the wait."
+    api(responder).post(f"{API}/replies/{rid}/approve/")
+    Profile.objects.filter(pk=profile.pk).update(armed=True)
+    BrandRules.objects.create(name="house", banned_patterns=[{"name": "sorry", "pattern": r"\bsorry\b"}])
+    with override_settings(REPUTATION_ARMED=True):
+        held = api(responder).post(f"{API}/replies/{rid}/post/", {}, format="json")
+        assert held.status_code == 409 and "guard_error" in held.json()["error"]["message"]
+        queued = Reply.objects.get(public_id=rid)  # a post asked for before the ban, sent after it
+        Reply.objects.filter(pk=queued.pk).update(status=Reply.Status.POSTING, attempted_at=None)
+        failed = services.deliver(queued.pk)
+        assert failed.status == Reply.Status.FAILED and 'banned phrase "sorry"' in failed.error
+        put = google.put(f"{REVIEWS}/R1/reply").respond(
+            200, json={"comment": "x", "updateTime": "2026-11-26T12:00:00Z"}
+        )
+        forced = worker(api(responder).post, f"{API}/replies/{rid}/post/", {"force": True}, format="json")
+        assert forced.status_code == 202
+    assert put.call_count == 1 and Reply.objects.get(public_id=rid).status == Reply.Status.POSTED
+
+
+@pytest.mark.django_db
 def test_googles_refusal_fails_the_reply_with_its_reason_and_it_can_be_tried_again(
     api, worker, writer, responder, profile, google
 ):
@@ -393,6 +466,25 @@ def test_an_attempt_whose_worker_died_is_tried_again_and_a_live_one_is_not(
         )
         assert worker(api(responder).post, f"{API}/replies/{rid}/post/", {}, format="json").status_code == 202
     assert put.call_count == 1 and Reply.objects.get(public_id=rid).status == Reply.Status.POSTED
+
+
+@pytest.mark.django_db
+def test_a_reject_or_a_delete_acts_on_the_row_as_it_is_now_not_as_the_caller_read_it(
+    api, writer, responder, manager, profile, google
+):
+    synced(google, profile, review_json("R1", 2, "Late."))
+    read = Reply.objects.get(public_id=draft(api(writer), Review.objects.get()))  # a draft, as a page read it
+    Reply.objects.filter(pk=read.pk).update(status=Reply.Status.POSTING)  # then a Post landed
+    with pytest.raises(Conflict):
+        services.reject_reply(read, responder)
+    with pytest.raises(Conflict):
+        services.delete_reply(read, writer)
+    assert Reply.objects.get(pk=read.pk).status == Reply.Status.POSTING
+    edit = ProfileEdit.objects.create(profile=profile, changes={"website": "https://n.example"}, base={"website": ""})
+    ProfileEdit.objects.filter(pk=edit.pk).update(status=ProfileEdit.Status.APPLYING)
+    with pytest.raises(Conflict):
+        services.reject_edit(edit, manager)
+    assert ProfileEdit.objects.get(pk=edit.pk).status == ProfileEdit.Status.APPLYING
 
 
 # ── profile edits ──────────────────────────────────────────────────────────

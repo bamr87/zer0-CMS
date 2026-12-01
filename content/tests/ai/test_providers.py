@@ -21,6 +21,7 @@ from types import SimpleNamespace
 
 import pytest
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.test import override_settings
 
 from agents import llm
@@ -560,6 +561,44 @@ def test_vertex_needs_a_project_and_its_options_are_declared(monkeypatch):
     with pytest.raises(NotConfigured, match="project"):
         VertexProvider().complete(model="gemini-3.8-flash", system="", messages=[{"role": "user", "content": "q"}])
     assert set(VertexProvider.options_schema()["properties"]) == {"location", "model_map"}
+
+
+def test_vertex_takes_only_a_google_location_so_the_host_its_credentials_reach_stays_googles(monkeypatch):
+    """LiteLLM makes the endpoint's host of the location (`https://{location}-aiplatform.googleapis.com`): a row's
+    option, or the deployment's variable, that is not a region, a multi-region or `global` is refused — on save, and
+    before anything leaves with the deployment's Google credentials."""
+    calls = []
+    vertex_litellm(monkeypatch, calls)
+    monkeypatch.setenv("VERTEXAI_PROJECT", "bash-demo")
+    monkeypatch.delenv("VERTEXAI_LOCATION", raising=False)
+    ask = {"model": "gemini-3.8-flash", "system": "", "messages": [{"role": "user", "content": "q"}]}
+    hostile = [
+        "evil.example/",
+        "evil.example#",
+        "evil.example?",
+        "us-central1.evil.example/",
+        "x@evil.example",
+        "evil.example:443/",
+        "[::1]",
+        "us-central1/",
+        "US-CENTRAL1",
+        " global",
+    ]
+    for location in hostile:
+        with pytest.raises(ValidationError, match="location"):
+            ProviderConfig(slug="vertex", extra={"location": location}).clean()
+    for location in [*hostile, "us-central1\n", 41]:  # the request's check is exact, whatever the save let by
+        with pytest.raises(NotConfigured, match="location"):
+            VertexProvider(settings=Settings(slug="vertex", extra={"location": location})).complete(**ask)
+        monkeypatch.setenv("VERTEXAI_LOCATION", str(location))
+        with pytest.raises(NotConfigured, match="VERTEXAI_LOCATION"):
+            VertexProvider().complete(**ask)
+    assert calls == []  # nothing left
+    for location in ("global", "us", "eu", "us-central1", "europe-west4", "northamerica-northeast1", "me-central2"):
+        ProviderConfig(slug="vertex", extra={"location": location}).clean()
+        monkeypatch.setenv("VERTEXAI_LOCATION", location)
+        VertexProvider().complete(**ask)
+        assert calls[-1]["vertex_location"] == location
 
 
 def test_vertex_sends_a_tool_result_holding_a_ref_as_text(monkeypatch):

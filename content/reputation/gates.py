@@ -8,7 +8,7 @@ the worker that sends it, as distribution's are (`distribution/gates.py`).
 | `no_location` | no Google location is chosen | choosing one |
 | `review_gone` | the review is no longer on Google | nothing: there is nothing to reply to |
 | `invalid` | an empty reply, one over Google's 4,096 bytes, or an edit Google would refuse | editing it — never `force` |
-| `guard_error` | the brand guard has an error on the reply | editing the text, or `force` |
+| `guard_error` | the brand guard has an error on the reply — run again when a post is asked for and by the worker, so a ban added since the approval holds | editing the text, or `force` |
 | `changed_since` | someone replied on Google after the draft was made, or the profile's field changed after the edit was | `force`, once a person read what is there now |
 | `not_approved` | a person has not approved it, or its text is not the text they approved | approval — never `force` |
 | `publish_disabled` | the profile is not armed, or the deployment does not post to Google (`ZER0_GBP_PUBLISH`) | the operator — never `force` |

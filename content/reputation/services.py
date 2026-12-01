@@ -229,7 +229,7 @@ def finish_connect(profile, *, code: str, verifier: str, redirect_uri: str) -> P
 def exchange(profile) -> Profile:
     """In the worker: the code for a token pair, stored encrypted; then the accounts and locations it manages, so
     a person chooses one — a profile that already names its location keeps it only while the connection manages
-    it, and one with a single location to choose from takes it."""
+    it (through an account the connection reaches it by), and one with a single location to choose from takes it."""
     pending = profile.pending()
     if not pending:
         return profile
@@ -261,6 +261,10 @@ def exchange(profile) -> Profile:
     profile.connected_as = ", ".join(a["label"] for a in found)[:255]
     profile.choices = choices
     profile.last_error = ""
+    if profile.location:
+        # The account this connection reaches the location through: another Google sign-in may manage it from another.
+        through = [c["account"] for c in choices if c["location"] == profile.location]
+        profile.account = profile.account if profile.account in through else through[0]
     if not profile.location and len(choices) == 1:
         taken = Profile.objects.filter(location=choices[0]["location"]).exclude(pk=profile.pk).exists()
         if not taken:
@@ -383,6 +387,8 @@ def sync_due() -> int:
             done += 1
         except Error as e:
             log.warning("reputation: sync of profile %s failed: %s", profile.public_id, e)
+        except Exception:  # noqa: BLE001 — anything else is a bug for the log, never a reason to skip the next profile
+            log.exception("reputation: sync of profile %s failed", profile.public_id)
     return done
 
 
@@ -610,6 +616,8 @@ def approve_reply(reply, user) -> Reply:
 
 @transaction.atomic
 def reject_reply(reply, user, reason: str = "") -> Reply:
+    # The row as it is now, held: a Post that landed since the caller read it is not overwritten, nor sent after this.
+    reply = Reply.objects.select_for_update().select_related("review__profile").get(pk=reply.pk)
     if not responds(user) or not may_draft(reply.review, user):
         raise Forbidden("rejecting a reply needs the right to respond to reviews")
     if reply.status not in EDITABLE:
@@ -619,7 +627,9 @@ def reject_reply(reply, user, reason: str = "") -> Reply:
     return reply
 
 
+@transaction.atomic
 def delete_reply(reply, user) -> None:
+    reply = Reply.objects.select_for_update().select_related("review__profile").get(pk=reply.pk)
     if not may_draft(reply.review, user):
         raise NotFound("no such reply")
     if reply.status not in (Reply.Status.DRAFT, Reply.Status.REJECTED):
@@ -657,6 +667,7 @@ def request_post(reply, user, *, force: bool = False, agent: bool = False) -> Re
             raise Conflict("it is being posted now: wait for it", code="reputation.posting")
         # Its worker died, or none took it: Google's write replaces the reply, so trying again cannot post twice.
         reply.status, reply.error = Reply.Status.FAILED, "the worker did not finish the last attempt"
+    reply.guard = reply_guard(reply.text, reply.review.profile.site)  # a ban added since the approval holds too
     blockers = gates.reply_blockers(reply, armed=armed_for_google(), force=force)
     if blockers:
         raise Conflict(
@@ -679,6 +690,7 @@ def deliver(reply_id: int, *, force: bool = False) -> Reply:
     reply = Reply.objects.select_related("review__profile").get(pk=reply_id)
     if not claimed:
         return reply
+    reply.guard = reply_guard(reply.text, reply.review.profile.site)
     blockers = gates.reply_blockers(reply, armed=armed_for_google(), force=force)
     if blockers:
         return _failed_reply(reply, "; ".join(b.message for b in blockers))
@@ -762,6 +774,7 @@ def approve_edit(edit, user) -> ProfileEdit:
 @transaction.atomic
 def reject_edit(edit, user, reason: str = "") -> ProfileEdit:
     _manager(user, "rejecting a profile edit")
+    edit = ProfileEdit.objects.select_for_update().get(pk=edit.pk)
     if edit.status not in (ProfileEdit.Status.DRAFT, ProfileEdit.Status.APPROVED, ProfileEdit.Status.FAILED):
         raise Conflict(f"an edit that is {edit.status} is not rejected")
     edit.status, edit.reason, edit.approved_digest = ProfileEdit.Status.REJECTED, str(reason or "")[:1000], ""

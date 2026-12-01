@@ -152,7 +152,8 @@ def location(client: Client, name: str) -> dict:
 
 def reviews(client: Client, account: str, name: str, *, max_pages: int = MAX_PAGES) -> dict:
     """Every review of the location, newest change first: `{"reviews", "average", "total", "complete"}` —
-    `complete` is false when there were more pages than a sync reads."""
+    `complete` is false when there were more pages than a sync reads. Each review once: Google pages by update time,
+    so a review that arrives or changes while the pages are read can push another onto the next page as well."""
     found, token, data = [], "", {}
     for _ in range(max_pages):
         query = [("pageSize", str(plan.REVIEWS_PAGE)), ("orderBy", "updateTime desc")]
@@ -165,7 +166,11 @@ def reviews(client: Client, account: str, name: str, *, max_pages: int = MAX_PAG
         token = str(data.get("nextPageToken") or "")
         if not token:
             break
-    rows = [r for r in found if plan.REVIEW_ID.match(r["google_id"])]
+    once = {}
+    for r in found:
+        if plan.REVIEW_ID.match(r["google_id"]):
+            once.setdefault(r["google_id"], r)
+    rows = list(once.values())
     average = data.get("averageRating")
     return {
         "reviews": rows,
