@@ -1,4 +1,4 @@
-"""The provider registry and its six adapters (ADR 0006 decision 7): one way to
+"""The provider registry and its seven adapters (ADR 0006 decision 7): one way to
 reach a model, configured from `ProviderConfig`; nothing outside
 `ai/providers/` imports a vendor SDK; structured output is validated here,
 whatever the vendor promised, and never by fetching a reference. Each vendor
@@ -21,6 +21,7 @@ from types import SimpleNamespace
 
 import pytest
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.test import override_settings
 
 from agents import llm
@@ -34,6 +35,7 @@ from ai.providers.fake import FakeProvider
 from ai.providers.litellm import LiteLLMProvider
 from ai.providers.openai import OpenAIProvider
 from ai.providers.recorded import RecordedProvider, Recorder, RecordingMissing, prompt_digest
+from ai.providers.vertex import VertexProvider
 from graph.embeddings import ProviderEmbedder
 
 SDKS = {"anthropic", "openai", "litellm", "claude_agent_sdk"}
@@ -91,7 +93,7 @@ def test_the_import_scan_catches_an_sdk_import(tmp_path):
 
 def test_the_providers_themselves_import_their_sdk_only_inside_methods():
     """Module level stays importable without any SDK installed."""
-    for name in ("anthropic", "openai", "litellm", "claude_code"):
+    for name in ("anthropic", "openai", "litellm", "vertex", "claude_code"):
         tree = ast.parse((CONTENT / "ai" / "providers" / f"{name}.py").read_text(encoding="utf-8"))
         top = [n for n in tree.body if isinstance(n, ast.Import | ast.ImportFrom)]
         assert not [n for n in top if isinstance(n, ast.Import) and n.names[0].name.split(".")[0] in SDKS], name
@@ -100,8 +102,8 @@ def test_the_providers_themselves_import_their_sdk_only_inside_methods():
 # ── the registry ───────────────────────────────────────────────────────────
 
 
-def test_the_registry_has_six_adapters_and_takes_more_from_settings():
-    assert providers.available() == ["anthropic", "claude_code", "fake", "litellm", "openai", "recorded"]
+def test_the_registry_has_its_adapters_and_takes_more_from_settings():
+    assert providers.available() == ["anthropic", "claude_code", "fake", "litellm", "openai", "recorded", "vertex"]
     with override_settings(AI_PROVIDERS={"echo": "ai.providers.fake.FakeProvider", "openai": ""}):
         assert "echo" in providers.available() and "openai" not in providers.available()
         assert isinstance(providers.provider_class("echo")(), FakeProvider)
@@ -478,6 +480,179 @@ def test_litellm_routes_anything_and_embeds(monkeypatch):
         and model.input_usd_per_mtok == Decimal("0.1")
         and model.capabilities["context"] == 1000
     )
+
+
+def vertex_litellm(monkeypatch, calls):
+    """LiteLLM as Vertex answers through it: a million tokens each way, at a price LiteLLM does not know."""
+    module = types.ModuleType("litellm")
+
+    def completion(**kwargs):
+        calls.append(kwargs)
+        message = SimpleNamespace(content='{"headline": "Hi"}', tool_calls=None)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=message, finish_reason="stop")],
+            usage=SimpleNamespace(prompt_tokens=1_000_000, completion_tokens=1_000_000),
+        )
+
+    def completion_cost(completion_response):
+        raise ValueError("this model is not in LiteLLM's cost map")
+
+    module.completion, module.completion_cost = completion, completion_cost
+    monkeypatch.setitem(sys.modules, "litellm", module)
+
+
+def test_vertex_serves_each_claude_tier_with_gemini_on_googles_credentials_and_prices(monkeypatch):
+    calls = []
+    vertex_litellm(monkeypatch, calls)
+    monkeypatch.setenv("VERTEXAI_PROJECT", "bash-demo")
+    monkeypatch.delenv("VERTEXAI_LOCATION", raising=False)
+    adapter = VertexProvider()
+    asked = ["anthropic/claude-sonnet-5-5", "anthropic/claude-haiku-5-5", "claude-opus-5-5", "gemini-4-neon"]
+    asked += ["vertex_ai/gemini-3.1-flash-lite", "openai/gpt-5"]
+    assert [adapter.model_for(m) for m in asked] == [
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-4-argon",
+        "gemini-4-neon",
+        "gemini-3.1-flash-lite",
+        "gemini-3.8-flash",  # another vendor's model: the default
+    ]
+    got = adapter.structured(
+        model="anthropic/claude-sonnet-5-5", system="s", messages=[{"role": "user", "content": "q"}], schema=SCHEMA
+    )
+    assert got.data == {"headline": "Hi"} and got.model == "gemini-3.8-flash"
+    assert got.cost_usd == Decimal("9")  # Google's list price: $1.50 in + $7.50 out, LiteLLM's map or not
+    sent = calls[0]
+    assert (sent["model"], sent["vertex_project"], sent["vertex_location"]) == (
+        "vertex_ai/gemini-3.8-flash",
+        "bash-demo",
+        "global",
+    )
+    assert "api_key" not in sent and "vertex_credentials" not in sent  # Application Default Credentials
+    assert sent["response_format"]["json_schema"]["schema"] == SCHEMA
+
+    keyed = Settings(
+        slug="vertex",
+        project="row-project",
+        credential='{"type": "service_account"}',
+        base_url="https://not-for-vertex.example",
+        extra={"location": "us-central1", "model_map": {"anthropic/claude-sonnet-5-5": "gemini-4-neon"}},
+    )
+    VertexProvider(settings=keyed).complete(
+        model="anthropic/claude-sonnet-5-5", system="", messages=[{"role": "user", "content": "q"}]
+    )
+    sent = calls[1]
+    assert (sent["model"], sent["vertex_project"], sent["vertex_location"]) == (
+        "vertex_ai/gemini-4-neon",
+        "row-project",
+        "us-central1",
+    )
+    assert sent["vertex_credentials"] == '{"type": "service_account"}'  # a key file's JSON, never an API key
+    assert not {"api_key", "base_url", "organization"} & set(sent)
+    assert {"gemini-4-argon", "gemini-3.8-flash", "gemini-3.5-flash-lite"} <= {m.id for m in adapter.list_models()}
+    with pytest.raises(ProviderError, match="does not embed"):
+        adapter.embed(["a"])
+
+
+def test_vertex_needs_a_project_and_its_options_are_declared(monkeypatch):
+    vertex_litellm(monkeypatch, [])
+    for name in ("VERTEXAI_PROJECT", "GOOGLE_CLOUD_PROJECT"):
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(NotConfigured, match="project"):
+        VertexProvider().complete(model="gemini-3.8-flash", system="", messages=[{"role": "user", "content": "q"}])
+    assert set(VertexProvider.options_schema()["properties"]) == {"location", "model_map"}
+
+
+def test_vertex_takes_only_a_google_location_so_the_host_its_credentials_reach_stays_googles(monkeypatch):
+    """LiteLLM makes the endpoint's host of the location (`https://{location}-aiplatform.googleapis.com`): a row's
+    option, or the deployment's variable, that is not a region, a multi-region or `global` is refused — on save, and
+    before anything leaves with the deployment's Google credentials."""
+    calls = []
+    vertex_litellm(monkeypatch, calls)
+    monkeypatch.setenv("VERTEXAI_PROJECT", "bash-demo")
+    monkeypatch.delenv("VERTEXAI_LOCATION", raising=False)
+    ask = {"model": "gemini-3.8-flash", "system": "", "messages": [{"role": "user", "content": "q"}]}
+    hostile = [
+        "evil.example/",
+        "evil.example#",
+        "evil.example?",
+        "us-central1.evil.example/",
+        "x@evil.example",
+        "evil.example:443/",
+        "[::1]",
+        "us-central1/",
+        "US-CENTRAL1",
+        " global",
+    ]
+    for location in hostile:
+        with pytest.raises(ValidationError, match="location"):
+            ProviderConfig(slug="vertex", extra={"location": location}).clean()
+    for location in [*hostile, "us-central1\n", 41]:  # the request's check is exact, whatever the save let by
+        with pytest.raises(NotConfigured, match="location"):
+            VertexProvider(settings=Settings(slug="vertex", extra={"location": location})).complete(**ask)
+        monkeypatch.setenv("VERTEXAI_LOCATION", str(location))
+        with pytest.raises(NotConfigured, match="VERTEXAI_LOCATION"):
+            VertexProvider().complete(**ask)
+    assert calls == []  # nothing left
+    for location in ("global", "us", "eu", "us-central1", "europe-west4", "northamerica-northeast1", "me-central2"):
+        ProviderConfig(slug="vertex", extra={"location": location}).clean()
+        monkeypatch.setenv("VERTEXAI_LOCATION", location)
+        VertexProvider().complete(**ask)
+        assert calls[-1]["vertex_location"] == location
+
+
+def test_vertex_sends_a_tool_result_holding_a_ref_as_text(monkeypatch):
+    """Gemini reads `$ref` in a function response as a pointer to a file part and refuses the request."""
+    calls = []
+    vertex_litellm(monkeypatch, calls)
+    monkeypatch.setenv("VERTEXAI_PROJECT", "bash-demo")
+    schema_result = json.dumps({"type": "object", "properties": {"body": {"$ref": "#/$defs/blocks/markdown"}}})
+    history = [*HISTORY[:2], {**HISTORY[2], "content": schema_result}, HISTORY[2]]
+    VertexProvider().complete(model="gemini-3.8-flash", system="", messages=history, tools=[TOOL])
+    sent = [m["content"] for m in calls[0]["messages"] if m["role"] == "tool"]
+    assert json.loads(sent[0]) == {"content": schema_result}  # whole, as text
+    assert sent[1] == HISTORY[2]["content"]  # a result without one goes as it is
+
+
+def test_vertex_spells_out_any_value_so_gemini_is_not_held_to_an_object(monkeypatch):
+    """LiteLLM turns `{}` into an object for Gemini, which could then never send a meta field's string."""
+    calls = []
+    vertex_litellm(monkeypatch, calls)
+    monkeypatch.setenv("VERTEXAI_PROJECT", "bash-demo")
+    edit = {
+        "name": "content.propose_edit",
+        "description": "Propose an edit.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "value": {},
+                "block": {"type": "object", "properties": {"type": {"type": "string"}, "value": {"description": "v"}}},
+            },
+        },
+    }
+    VertexProvider().complete(
+        model="gemini-3.8-flash", system="", messages=[{"role": "user", "content": "q"}], tools=[edit]
+    )
+    sent = calls[0]["tools"][0]["function"]["parameters"]["properties"]
+    assert {s.get("type") for s in sent["value"]["anyOf"]} == {"string", "number", "boolean", "array", "object"}
+    inner = sent["block"]["properties"]["value"]
+    assert inner["description"] == "v" and len(inner["anyOf"]) == 5
+    assert sent["block"]["properties"]["type"] == {"type": "string"}  # a typed schema goes as it is
+    assert edit["input_schema"]["properties"]["value"] == {}  # the registry's own spec is untouched
+
+
+def test_vertex_health_leaves_room_to_think_and_says_when_google_wants_a_new_sign_in(monkeypatch):
+    calls = []
+    vertex_litellm(monkeypatch, calls)
+    monkeypatch.setenv("VERTEXAI_PROJECT", "bash-demo")
+    assert VertexProvider().health()["ok"] and calls[0]["max_tokens"] == 1024  # thinking counts in the budget
+
+    def expired(**kwargs):
+        raise RuntimeError("invalid_grant: Reauthentication is needed")
+
+    monkeypatch.setattr(sys.modules["litellm"], "completion", expired)
+    with pytest.raises(ProviderError, match="gcloud auth application-default login"):
+        VertexProvider().health()
 
 
 def test_litellm_failures_are_provider_errors(monkeypatch):

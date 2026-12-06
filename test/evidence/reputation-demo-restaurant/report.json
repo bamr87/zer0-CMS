@@ -1,0 +1,118 @@
+{
+  "scenario": "restaurant",
+  "business": "Larkhollow Kitchen",
+  "model": "live",
+  "started_at": "2026-11-26T21:46:57.544Z",
+  "steps": [
+    {
+      "name": "seed the platform",
+      "ms": 17888
+    },
+    {
+      "name": "the business as customers see it, before",
+      "ms": 543
+    },
+    {
+      "name": "sign in to the studio",
+      "ms": 990
+    },
+    {
+      "name": "connect through the consent screen",
+      "ms": 1652
+    },
+    {
+      "name": "the backlog arrives with the first sync",
+      "ms": 548
+    },
+    {
+      "name": "the agent reads the backlog",
+      "ms": 14362
+    },
+    {
+      "name": "switch on auto draft and arm the profile",
+      "ms": 1131
+    },
+    {
+      "name": "customers post new reviews",
+      "ms": 972
+    },
+    {
+      "name": "sync, and the agent drafts for every new review",
+      "ms": 19314
+    },
+    {
+      "name": "a service failure: read, add what only the business knows, approve, post",
+      "ms": 1417
+    },
+    {
+      "name": "an injection attempt is flagged and answered calmly",
+      "ms": 838
+    },
+    {
+      "name": "personal details in a review are never repeated",
+      "ms": 816
+    },
+    {
+      "name": "praise, the walk-in, and an old complaint",
+      "ms": 4576
+    },
+    {
+      "name": "choose reviews for the website",
+      "ms": 1385
+    },
+    {
+      "name": "the business as customers see it, after",
+      "ms": 576
+    },
+    {
+      "name": "what the reviews say",
+      "ms": 586
+    },
+    {
+      "name": "edit the public profile, approve, apply",
+      "ms": 1215
+    },
+    {
+      "name": "every call the platform made",
+      "ms": 491
+    },
+    {
+      "name": "mobile: the public profile and a review",
+      "ms": 160
+    },
+    {
+      "name": "capture the demo as data",
+      "ms": 1406
+    }
+  ],
+  "console_errors": [
+    {
+      "url": "http://127.0.0.1:8077/studio/",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "screenshots": [
+    "01-public-profile-before.png",
+    "02-studio-profiles.png",
+    "03-consent-screen.png",
+    "04-profile-connected.png",
+    "05-reviews-backlog.png",
+    "06-reviews-read.png",
+    "07-profile-switches.png",
+    "08-customer-writes-a-review.png",
+    "09-customer-review-posted.png",
+    "10-reviews-drafted.png",
+    "11-review-late-delivery-drafted.png",
+    "12-review-late-delivery-posted.png",
+    "13-review-injection-drafted.png",
+    "14-review-allergy-and-contact-drafted.png",
+    "15-review-service-charge-drafted.png",
+    "16-public-profile-after.png",
+    "17-insights.png",
+    "18-profile-edit-applied.png",
+    "19-api-calls.png",
+    "20-mobile-public-profile.png"
+  ],
+  "deliver": "handled 11 new-review event(s)",
+  "finished_at": "2026-11-26T21:48:10.355Z"
+}

@@ -7,4 +7,6 @@ anthropic==2.1.0
 # The newest 2.x: litellm 1.106 requires openai>=2.20,<3.
 openai==2.54.0
 litellm==1.106.2
+# Application Default Credentials for the vertex adapter (Gemini on Vertex AI, through LiteLLM).
+google-auth==2.63.1
 claude-agent-sdk==0.2.172

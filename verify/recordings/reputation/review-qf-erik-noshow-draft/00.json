@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"negative\",\"topics\":[\"missed appointments\",\"communication\",\"no hot water\",\"scheduling\"],\"summary\":\"Erik says a technician failed to show up for two appointments without calling, costing him two mornings off work, and he still has no hot water.\",\"needs_attention\":true,\"language\":\"en\",\"reply\":\"Erik, thank you for telling us about this. We're sorry about the missed appointments and the lack of any call, especially while you're still without hot water. Please call our office at (303) 555-0100 so a person can look into it and make it right.\\n\\nThe Quillfeather team\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 309,
+    "cost_usd": "0.003302",
+    "model": "claude-sonnet-5-5"
+  }
+}

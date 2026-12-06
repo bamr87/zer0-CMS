@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bamr87/zer0-CMS/blob/main/schemas/events/content.review.received.v1.json",
+  "title": "content.review.received (v1)",
+  "description": "A sync found a Google review that is new, or one whose rating or text its author changed. Published by the content plane in the transaction that keeps the review. It names the review by its public id and carries no customer text and no reviewer: a consumer reads the review through the platform, as its rights allow.",
+  "type": "object",
+  "required": ["profile", "review", "site_id", "rating", "new", "replied", "backlog"],
+  "properties": {
+    "profile": { "type": "string", "format": "uuid", "description": "The reputation profile's public id." },
+    "review": { "type": "string", "format": "uuid", "description": "The review's public id." },
+    "site_id": { "type": "integer", "minimum": 1, "description": "The Wagtail site the profile belongs to." },
+    "rating": { "type": "integer", "minimum": 0, "maximum": 5, "description": "Stars; 0 when Google gave none." },
+    "new": { "type": "boolean", "description": "First seen by this sync (false: its author changed it)." },
+    "replied": { "type": "boolean", "description": "The business has a reply on it on Google." },
+    "backlog": { "type": "boolean", "description": "Read by the profile's first sync: already there when it was connected." }
+  },
+  "additionalProperties": false
+}

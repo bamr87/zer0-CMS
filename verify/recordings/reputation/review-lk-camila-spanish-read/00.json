@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"positive\",\"topics\":[\"food quality\",\"staff friendliness\",\"family friendly\"],\"summary\":\"Camila enjoyed delicious food and found the staff very kind to her children, and she plans to return soon.\",\"needs_attention\":false,\"language\":\"es\",\"reply\":\"\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 215,
+    "cost_usd": "0.0063812999999999995",
+    "model": "claude-sonnet-5-5"
+  }
+}

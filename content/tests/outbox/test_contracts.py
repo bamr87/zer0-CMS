@@ -16,6 +16,7 @@ SCHEMAS = Path(settings.EVENTS_SCHEMA_DIR)
 TYPES = [
     "content.page.published",
     "content.suggestion.created",
+    "content.review.received",
     "content.switches.flipped",
     "agent.run.completed",
     "app.user.interaction",

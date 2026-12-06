@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"positive\",\"topics\":[\"catering\",\"on-time delivery\",\"labeling\",\"invoice accuracy\",\"portion size\"],\"summary\":\"Jordan was pleased with a 30-person office catering order that arrived on time, with labeled trays and an invoice matching the quote, but noted the salad ran out first.\",\"needs_attention\":false,\"language\":\"en\",\"reply\":\"Thank you, Jordan. We're glad the delivery arrived on time, the trays were clearly labeled and the invoice matched your quote. Thanks also for the note about the salad running out first. That is useful to know when planning a group order. If you'd like to talk through quantities for a future lunch, call us at (303) 555-0130 and ask for the manager on duty.\\n\\nThe Larkhollow Kitchen crew\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 380,
+    "cost_usd": "0.0080953",
+    "model": "claude-sonnet-5-5"
+  }
+}

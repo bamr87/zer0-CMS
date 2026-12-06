@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"negative\",\"topics\":[\"delivery time\",\"food temperature\",\"missing items\",\"phone availability\"],\"summary\":\"Derek says his family's delivery order took 90 minutes, arrived cold with both kids' meals missing, and nobody answered his two calls to the restaurant.\",\"needs_attention\":true,\"language\":\"en\",\"reply\":\"Derek, thank you for telling us about this, and we apologize for the experience. A late, cold delivery with missing kids' meals, and calls that went unanswered, is not what we want for any family. Please call us at (303) 555-0130 and ask for the manager on duty so we can look into it with you.\\n\\nThe Larkhollow Kitchen crew\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 344,
+    "cost_usd": "0.0077473",
+    "model": "claude-sonnet-5-5"
+  }
+}

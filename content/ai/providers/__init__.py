@@ -1,7 +1,8 @@
 """The provider registry: the platform's one way to reach a model.
 
-Adapters are keyed by slug. The six built in are `claude_code`, `anthropic`,
-`openai`, `litellm` (any other vendor), `recorded` and `fake` (tests);
+Adapters are keyed by slug. The seven built in are `claude_code`, `anthropic`,
+`openai`, `vertex` (Gemini on Google Cloud), `litellm` (any other vendor),
+`recorded` and `fake` (tests);
 `settings.AI_PROVIDERS` (slug → dotted path) is merged over them, so a
 deployment adds a provider with one module and one setting, and disables a
 built-in by mapping its slug to "". `get(slug)` builds an adapter from the
@@ -25,6 +26,7 @@ BUILTIN = {
     "claude_code": "ai.providers.claude_code.ClaudeCodeProvider",
     "anthropic": "ai.providers.anthropic.AnthropicProvider",
     "openai": "ai.providers.openai.OpenAIProvider",
+    "vertex": "ai.providers.vertex.VertexProvider",
     "litellm": "ai.providers.litellm.LiteLLMProvider",
     "recorded": "ai.providers.recorded.RecordedProvider",
     "fake": "ai.providers.fake.FakeProvider",

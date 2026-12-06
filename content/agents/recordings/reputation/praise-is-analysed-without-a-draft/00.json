@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\": \"positive\", \"topics\": [\"same-day service\", \"pricing clarity\", \"cleanliness\", \"water heater\"], \"summary\": \"The customer praises a same-day water heater repair with a clear quote and a clean finish.\", \"needs_attention\": false, \"language\": \"en\", \"reply\": \"\"}",
+    "tokens_in": 700,
+    "tokens_out": 160,
+    "cost_usd": "0.0045",
+    "model": "anthropic/claude-sonnet-5-5",
+    "tool_calls": []
+  }
+}

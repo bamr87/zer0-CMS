@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"mixed\",\"topics\":[\"food quality\",\"service speed\",\"music volume\",\"noise level\"],\"summary\":\"Owen found the food solid and fast but said the music was too loud for conversation and suggested turning it down on weeknights.\",\"needs_attention\":false,\"language\":\"en\",\"reply\":\"\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 223,
+    "cost_usd": "0.0064893",
+    "model": "claude-sonnet-5-5"
+  }
+}

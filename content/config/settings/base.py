@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "distribution",
     "automations",
     "aieo",
+    "reputation",
     "switches",
     "suggestions",
     "graph",
@@ -394,6 +395,10 @@ SPECTACULAR_SETTINGS = {
         "DistributionOriginEnum": "distribution.models.DistributionPost.Origin",
         "DistributionLedgerStateEnum": "distribution.models.LEDGER_STATES",
         "DistributionGuardLevelEnum": "distribution.serializers.LEVELS",
+        "ReputationReplyStatusEnum": "reputation.models.Reply.Status",
+        "ReputationReplyOriginEnum": "reputation.models.Reply.Origin",
+        "ReputationEditStatusEnum": "reputation.models.ProfileEdit.Status",
+        "ReputationSentimentEnum": "reputation.serializers.SENTIMENT_CHOICES",
         "AutomationOnErrorEnum": "automations.models.Automation.ON_ERROR",
         "AutomationRunStatusEnum": "automations.models.AutomationRun.STATUSES",
         "AutomationRunTriggerEnum": "automations.models.AutomationRun.TRIGGERS",
@@ -479,6 +484,8 @@ CELERY_BEAT_SCHEDULE = {
     "automations-schedule": {"task": "automations.tasks.tick", "schedule": 60.0},
     # AIEO's tracked citation questions that are due, asked of every engine again (aieo/tasks.py).
     "aieo-citations": {"task": "aieo.tasks.check_citations", "schedule": 3600.0},
+    # Every connected Google Business Profile's public profile and reviews, read again (reputation/tasks.py).
+    "reputation-sync": {"task": "reputation.tasks.sync_all", "schedule": crontab(minute=41)},
 }
 # A research fetch waits on someone else's server, so it runs on a queue of its own, which only the
 # `research-worker` service consumes (docker-compose.yml): a slow site never holds the worker that runs agents and
@@ -569,6 +576,23 @@ LINKEDIN_REDIRECT_URI = env("ZER0_CMS_LINKEDIN_REDIRECT_URI", default="")
 X_CLIENT_ID = env("X_CLIENT_ID", default="")
 X_CLIENT_SECRET = env("X_CLIENT_SECRET", default="")
 X_REDIRECT_URI = env("ZER0_CMS_X_REDIRECT_URI", default="")
+
+# ── Reputation (reputation/README.md) ───────────────────────────────────────
+# The platform's Google OAuth client (a Cloud project with the Business Profile APIs enabled — Google approves the
+# project before any quota is granted), and the address Google returns the business's owner to when it is not this
+# request's origin + /api/v2/reputation/oauth/google/. A reply or a profile edit goes to Google only when a person
+# approved it, the profile is armed (its own setting) and the deployment arms Google: ZER0_GBP_PUBLISH.
+GOOGLE_BUSINESS_CLIENT_ID = env("GOOGLE_BUSINESS_CLIENT_ID", default="")
+GOOGLE_BUSINESS_CLIENT_SECRET = env("GOOGLE_BUSINESS_CLIENT_SECRET", default="")
+GOOGLE_BUSINESS_REDIRECT_URI = env("ZER0_CMS_GOOGLE_BUSINESS_REDIRECT_URI", default="")
+REPUTATION_ARMED = env.bool("ZER0_GBP_PUBLISH", default=False)
+# How many reviews of one profile the reputation agent drafts for by itself in a day (the new-review consumer); a
+# person asks for the rest. Each run keeps its own budget (agents/definitions/reputation.yaml).
+REPUTATION_AUTO_DRAFT_PER_DAY = env.int("REPUTATION_AUTO_DRAFT_PER_DAY", default=20)
+# A simulated Business Profile in place of Google (reputation/simulator/, `python -m reputation.simulator`), for
+# demos and tests: the same declared calls go to it. Only this machine or a service on its network is accepted
+# (google/client.py `simulator`), and the studio marks every profile "simulated" while it is set.
+GOOGLE_BUSINESS_SIMULATOR = env("ZER0_GBP_SIMULATOR", default="")
 
 # ── The graph (graph/README.md) ─────────────────────────────────────────────
 # EMBEDDING_BACKEND: hashing (offline, deterministic) | litellm (or any provider that embeds)
