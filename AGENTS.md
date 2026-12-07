@@ -65,7 +65,7 @@ npx @vscode/vsce package                                         # the .vsix
 # ── The image generator's panel (packages/zer0-image-generator/), until PLAN G6 absorbs it ──
 SITES_DIR=$HOME/github docker compose --profile imagegen up --build    # (repo root) zer0-image-generator on :3000
 
-# ── The platform (content/) — Django 5.2 + Wagtail 7.4; see content/AGENTS.md ──
+# ── The platform (content/) — Django + Wagtail; see content/AGENTS.md ──
 cd content && pip install -r requirements-dev.txt
 python manage.py migrate && python manage.py sync_agents --publish     # agent users, definitions, evals → live
 python -m pytest -q -m "not slow"                                      # fast tier; drop -m for big-site round trips

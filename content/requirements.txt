@@ -59,7 +59,6 @@ PyJWT
 # AIEO's crawl reads someone else's sitemaps (aieo/crawl.py): no DTD or entity, in any encoding. Willow needs it too.
 defusedxml
 # Accounts (accounts/README.md, PLAN G3): sign-in, sign-up, codes, OpenID Connect IdPs and GitHub, TOTP, recovery codes,
-# passkeys and the session list, served headless to the studio — configured, never hand-rolled. 65.21 supports Django 5.2
-# (Wagtail 7.4's). The extras bring what those use: requests and oauthlib (providers), PyJWT (ID tokens), fido2 (WebAuthn)
-# and qrcode.
+# passkeys and the session list, served headless to the studio — configured, never hand-rolled. The extras bring what
+# those use: requests and oauthlib (providers), PyJWT (ID tokens), fido2 (WebAuthn) and qrcode.
 django-allauth[headless,mfa,socialaccount]
