@@ -7,4 +7,6 @@ anthropic
 # litellm caps openai's major version; pip resolves the newest openai it allows.
 openai
 litellm
+# Application Default Credentials for the vertex adapter (Gemini on Vertex AI, through LiteLLM).
+google-auth
 claude-agent-sdk

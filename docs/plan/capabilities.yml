@@ -357,6 +357,7 @@ platform:
     what: Provider adapters behind one registry, per-provider configuration with an encrypted credential, the default provider, and a health test.
     # G8 screens: AI → Providers — status and health for everyone, configuration (the credential write-only, shown as set or not set), test, model sync and the default for those with ai.change_providerconfig (one check at a time); the default's status on Home; verify/scenarios/studio-ai-workspace.yml opens it in a browser.
     # G10: the extension's AI workspace (its agent view) has the same Providers section; a provider's test there goes through its host with its Idempotency-Key and its health shows (web/packages/webview/test/host.test.tsx).
+    # 2026-11-27: a seventh adapter, vertex — Gemini on Vertex AI through LiteLLM, on Google's Application Default Credentials (a sign-in impersonating a service account with only roles/aiplatform.user, mounted read-only by docker-compose.yml from ZER0_GCP_CONFIG_DIR; content/ops/gcp/README.md), each Claude tier a definition names served by the Gemini model of that tier, priced at Google's list prices (content/tests/ai/test_providers.py::test_vertex_serves_each_claude_tier_with_gemini_on_googles_credentials_and_prices). Every agent's evals, run live against it on 2026-11-27: 21 of 24 pass on the default tiers; assistant/structured-summary and books/continuity-check compare one recorded sentence, which no live model repeats, and drafter/brief-to-draft runs out of steps on Gemini 3.8 Flash but passes, with editor, drafter and seo, on Gemini 4 Argon (a row's model_map). Two Gemini differences are handled in the adapter: a `$ref` in a tool result goes as text, and a schema allowing any value is spelled out as a union of types.
     surfaces: {api: done, studio: done, extension: done}
     proof:
       api: content/tests/ai/test_api.py::test_providers_are_listed_for_everyone_and_configured_by_staff_with_a_write_only_credential
@@ -675,6 +676,40 @@ platform:
       studio: web/packages/ui/test/distribution.test.tsx
 
   # ── Books ───────────────────────────────────────────────────────────────────
+  # ── Reputation (ADR 0014) ───────────────────────────────────────────────────
+  - id: reputation.profile
+    what: A site's Google Business Profile — connected with OAuth and PKCE, its public profile and reviews synced, its description, website and phone edited through a person's approval.
+    # 2026-11-26 (ADR 0014): content/reputation (/api/v2/reputation/profiles/, edits/) and the studio's Reputation → Profiles — one profile per Google location, the credential encrypted with the AI layer's keys and never returned, the code exchanged on the worker, the location chosen among those the connection manages, the hourly sync (beat reputation-sync) announcing new reviews as content.review.received; an edit applied through every gate and refused when Google's value changed since. Extension: the same workspace in its dashboard, asking before an edit is applied (src/test/webview.test.ts). Not built: Google Posts as a distribution channel, the Performance API, Pub/Sub push.
+    # 2026-11-26: a simulated Business Profile (reputation/simulator/, ZER0_GBP_SIMULATOR, this machine or its network only) answers the declared calls, so the real client runs end to end without Google (test_simulator.py::test_the_platform_runs_end_to_end_against_the_simulator); verify/demos/reputation/run.mjs plays the whole story in a browser against it, the agent live or recorded, with screenshots in test/evidence/reputation-demo/.
+    surfaces: {api: done, studio: done, extension: done}
+    proof:
+      api: content/tests/reputation/test_platform.py::test_connecting_is_state_and_pkce_one_use_and_the_code_is_exchanged_on_the_worker
+      studio: web/packages/ui/test/reputation.test.tsx
+      extension: src/test/webview.test.ts
+  - id: reputation.reviews
+    what: Reviews analysed — counted without a model (ratings, response rate, reply times, backlog, words) and read by the reputation agent (sentiment, topics, needs attention).
+    # 2026-11-26 (ADR 0014): reputation/insights.py (pure) and the agent's per-review analysis tied to the text it read, through reputation.record_analysis; the studio's Reputation → Reviews and Insights; over MCP, reputation.get_review and reputation.record_analysis for a client holding the agent's token.
+    surfaces: {api: done, studio: done, mcp: done}
+    proof:
+      api: content/tests/reputation/test_insights.py
+      studio: web/packages/ui/test/reputation.test.tsx
+      mcp: content/tests/reputation/test_platform.py::test_the_agent_drafts_through_the_registry_and_cannot_post
+  - id: reputation.replies
+    what: Replies to reviews drafted by a person or the reputation agent (automatically for new reviews, or when asked), approved by someone who may respond, posted to Google through every gate.
+    # 2026-11-26 (ADR 0014): the reputation agent (policy suggest; evals with recordings) drafts through reputation.propose_reply; approval of the exact text (reputation.respond_review); post on the worker through gates.py, to an armed profile on a deployment with ZER0_GBP_PUBLISH; reputation.post_reply refused until the agent earns auto. The extension asks before a post.
+    # 2026-11-27: a person steers the agent — a direction for its first draft (reviews/<id>/ask/ instruction) and a revision of the waiting reply (replies/<id>/revise/: an instruction, a studio preset, or fresh for a new draft) through reputation.revise_reply (propose), which keeps every replaced text in the reply's history (the studio's earlier versions, Use this text), undoes an approval, and keeps a person's newer text (test_platform.py::test_a_revision_keeps_a_persons_newer_text_and_a_posted_reply_is_not_revised); the eval a-persons-direction-revises-the-waiting-draft, recorded live. The extension does not ask before a revision (src/test/webview.test.ts).
+    surfaces: {api: done, studio: done, extension: done, mcp: partial}
+    proof:
+      api: content/tests/reputation/test_platform.py::test_a_reply_goes_only_approved_armed_and_switched_on_and_the_worker_asks_again
+      studio: web/packages/ui/test/reputation.test.tsx
+      extension: src/test/webview.test.ts
+  - id: reputation.site_file
+    what: The reviews a person chose, exported for a site as _data/reviews.yml with Google's attribution.
+    # 2026-11-26 (ADR 0014): services.public_file / public_yaml, GET profiles/<id>/public-file/, manage.py reputation export, the studio's Download reviews.yml. Committing it into a site's checkout is a person's step (as the ledger file's is); writing it through the site's write-back is G4's open job.
+    surfaces: {api: done, studio: done}
+    proof:
+      api: content/tests/reputation/test_platform.py::test_insights_and_the_sites_file_show_only_what_a_person_chose
+      studio: web/packages/ui/test/reputation.test.tsx
   - id: books.manage
     what: Books in the database — parts and chapters, outline, characters, continuity notes, style guide, order and status, validation, statistics, compiled manuscripts — with library/<slug>/ as the generated file set.
     # G9: BookPage/ChapterPage hold the library format; /api/v2/books/ and the studio's Books area (shelf, overview,
@@ -808,7 +843,7 @@ sources:
     # Done here: what is not a workspace's — the provider registry (a setting), the import (an operator's
     # command), ownership (a rule on every surface). The rows a person works with are partial until the studio
     # (P4, G10); `note` names the test that proves the platform's half (the API).
-      - {id: parodynews.providers, what: "Four providers (Claude Code over OAuth, Anthropic, OpenAI, mock), pluggable by setting.", target: ai.providers, status: done, proof: content/tests/ai/test_providers.py::test_the_registry_has_six_adapters_and_takes_more_from_settings}
+      - {id: parodynews.providers, what: "Four providers (Claude Code over OAuth, Anthropic, OpenAI, mock), pluggable by setting.", target: ai.providers, status: done, proof: content/tests/ai/test_providers.py::test_the_registry_has_its_adapters_and_takes_more_from_settings}
       - {id: parodynews.provider-config, what: "Staff set each provider's key, base URL, organization, project, default model and extras in the UI, enable it and pick the default; the database overrides the environment.", target: ai.providers, status: done, proof: web/packages/ui/test/ai/providers.test.tsx, note: "API: content/tests/ai/test_api.py::test_a_providers_configuration_is_validated_and_shown_only_to_those_who_configure_it; studio: AI → Providers → Configure (G8)"}
       - {id: parodynews.provider-test, what: "Send a test prompt to a provider.", target: ai.providers, status: done, proof: web/packages/ui/test/ai/providers.test.tsx, note: "API: content/tests/ai/test_api.py::test_staff_test_a_provider_sync_its_models_and_set_the_default; studio: AI → Providers → Test, the check followed as a run (G8)"}
       - {id: parodynews.model-sync, what: "List a vendor's models live and sync them into the catalog (UI, admin action, sync_models).", target: ai.models, status: done, proof: web/packages/ui/test/ai/providers.test.tsx, note: "API and manage.py sync_ai_models: content/tests/ai/test_api.py::test_staff_test_a_provider_sync_its_models_and_set_the_default, content/tests/ai/test_services.py::test_the_catalog_syncs_from_the_command_line; studio: AI → Providers → Sync models, and AI → Models (G8)"}

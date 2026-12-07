@@ -127,7 +127,7 @@ describe('the extension webviews', () => {
   it('has a workspace for every destination the studio has, each the studio area for that path', () => {
     // HOME's keys are the whole Destination union (the type checker holds it to that); each names a registered workspace.
     const ids = WORKSPACES.map((w) => w.id);
-    expect(ids).toEqual(['home', 'write', 'create', 'ideas', 'research', 'newsroom', 'books', 'review', 'ai', 'outbox', 'sites', 'distribution', 'account']);
+    expect(ids).toEqual(['home', 'write', 'create', 'ideas', 'research', 'newsroom', 'books', 'review', 'ai', 'outbox', 'sites', 'distribution', 'reputation', 'account']);
     for (const [to, id] of Object.entries(HOME)) {
       expect(ids, to).toContain(id);
       expect(workspaceFor({ to } as Destination)?.id, to).toBe(id);

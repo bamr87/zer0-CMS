@@ -23,7 +23,8 @@
  *     signs in with a token). A request that changes a live site or reaches
  *     people past the platform — a page published, unpublished or scheduled,
  *     from the editor or by a story's move; a distribution post published; a
- *     newsletter issue sent — asks the person modally first, whatever the
+ *     newsletter issue sent; a reply posted to a Google review or an edit
+ *     applied to a Google business profile — asks the person modally first, whatever the
  *     webview showed; the platform then checks their permissions.
  *   - **Network only from an explicit act.** Nothing here runs until a webview
  *     the person opened asks, or the Metadata view asks which file is a page;
@@ -77,6 +78,9 @@ const LIVE_CHANGES: ReadonlyArray<readonly [RegExp, string]> = [
     "Approve distribution post $1 on $origin? On a channel with a cadence, it then publishes in the channel's next free slot.",
   ],
   [/^\/api\/v2\/newsroom\/issues\/([^/]+)\/send\/$/, 'Send newsletter issue $1 to its subscribers from $origin?'],
+  // A reply to a Google review is public the moment Google takes it, and a profile edit changes what every searcher sees.
+  [/^\/api\/v2\/reputation\/replies\/([^/]+)\/post\/$/, 'Post reply $1 to its Google review, in public, from $origin?'],
+  [/^\/api\/v2\/reputation\/edits\/([^/]+)\/apply\/$/, "Apply profile edit $1 to the business's public Google profile from $origin?"],
   // A flip writes an outlet's GitHub Actions variables: its content loops start or stop on their next run.
   [/^\/api\/v2\/switches\/apply\/$/, "Flip an outlet's content switches on GitHub from $origin? Its loops start or stop on their next run."],
 ];

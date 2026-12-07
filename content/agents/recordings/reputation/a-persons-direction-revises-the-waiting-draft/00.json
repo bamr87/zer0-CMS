@@ -1,0 +1,11 @@
+{
+  "prompt_digest": "19bba11d9fec16db",
+  "response": {
+    "text": "{\"sentiment\":\"positive\",\"topics\":[\"water heater repair\",\"same-day service\",\"clear quote\",\"cleanliness\"],\"summary\":\"Lee praised the same-day water heater fix, the clear upfront quote and the tidy cleanup afterward.\",\"needs_attention\":false,\"language\":\"en\",\"reply\":\"Thank you, Lee. We are glad the water heater is holding up, and that the same-day fix, the clear quote and the tidy finish all came through.\\n\\nThe Northwind team\"}",
+    "tool_calls": [],
+    "tokens_in": 2,
+    "tokens_out": 616,
+    "cost_usd": "0.0107633",
+    "model": "claude-sonnet-5-5"
+  }
+}
