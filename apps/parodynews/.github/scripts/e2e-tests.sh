@@ -17,7 +17,7 @@ python -m playwright install --with-deps chromium
 # a build is already present (the CI job uploads one) or Node is unavailable.
 if [[ ! -f src/frontend/dist/.vite/manifest.json ]]; then
   if command -v npm > /dev/null; then
-    (cd src/frontend && npm ci --no-audit --no-fund && npm run build)
+    (cd src/frontend && npm install --no-audit --no-fund && npm run build)
   else
     echo "npm not found and no frontend build present; the SPA will not render." >&2
     exit 1

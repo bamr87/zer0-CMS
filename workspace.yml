@@ -250,7 +250,7 @@ projects:
     upstream: bamr87/aieo
     ci: aieo.yml
     tasks:
-      setup: pip install -r backend/requirements.txt pytest pytest-cov && (cd frontend && npm ci)
+      setup: pip install -r backend/requirements.txt pytest pytest-cov && (cd frontend && npm install)
       check: ruff check backend/
       test: (cd backend && pytest) && (cd frontend && npm run lint && npm test)
       build:
