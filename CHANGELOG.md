@@ -2,6 +2,39 @@
 
 All notable changes to zer0-CMS are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0](https://github.com/bamr87/zer0-CMS/compare/v1.1.1...v1.2.0) (2026-12-08)
+
+
+### Features
+
+* **content:** a simulated Google Business Profile, and the platform reaching it ([3f8241c](https://github.com/bamr87/zer0-CMS/commit/3f8241ca2150447966826660d38aadc6149dadf2))
+* **content:** content switches — the outlets' Actions variables against the hub's switch map ([cb74516](https://github.com/bamr87/zer0-CMS/commit/cb7451600ab9ec57105b8ab7aa32338bf787e5a4))
+* **content:** Gemini on Vertex AI as a model provider ([5f4e17c](https://github.com/bamr87/zer0-CMS/commit/5f4e17cafd9574014c621b0a20627f18bfdc57a2))
+* **content:** reputation — a site's Google Business Profile, its reviews, and AI-drafted replies a person approves ([3168f63](https://github.com/bamr87/zer0-CMS/commit/3168f6358ac29c26adfd7a1bcb995391c64f5d76))
+* **content:** reputation — Google Business Profile reviews, replies a person approves, and Gemini on Vertex AI ([7060d58](https://github.com/bamr87/zer0-CMS/commit/7060d58944d4f4a5c70315defbe324675c5a5b57))
+* **content:** steer the reputation agent and have it revise a waiting reply ([f9de761](https://github.com/bamr87/zer0-CMS/commit/f9de7618883f1a56efd5b23a9b40d67b5b0c50b3))
+* **content:** the demo editor manages the demo's sites ([648fc98](https://github.com/bamr87/zer0-CMS/commit/648fc989343a7531f2a718dddb21205414013067))
+* **content:** the simulator plays a scenario, and a fictional restaurant is the second ([f19daf2](https://github.com/bamr87/zer0-CMS/commit/f19daf2480d7e35f49ad25ae49a2086335a5afcf))
+* **content:** the site's reviews file exports as JSON for a build that is not Jekyll ([d0c34a4](https://github.com/bamr87/zer0-CMS/commit/d0c34a43434c5a100dbce542a9ea739085e64588))
+* **extension:** ask before a Google review reply is posted or a profile edit applied ([fd02664](https://github.com/bamr87/zer0-CMS/commit/fd02664f2281c8bd380a5bcc3c53eda0491cbc76))
+* **extension:** ask before an outlet's content switches are flipped ([f37701e](https://github.com/bamr87/zer0-CMS/commit/f37701ee84f5536a38be0ce1fe5c1ef6906f7614))
+* **web:** Content switches in the Sites area ([4f5e012](https://github.com/bamr87/zer0-CMS/commit/4f5e0122c6f332a8ad1d700cba3d1574a6467347))
+* **web:** say when the profile is simulated; fold the reply form once a reply lands ([06a839e](https://github.com/bamr87/zer0-CMS/commit/06a839e05c7bfe5d5db586faab09f93183476414))
+* **web:** the studio's Reputation area — reviews, replies to approve, insights, profiles ([ef13150](https://github.com/bamr87/zer0-CMS/commit/ef13150f27d165f8100feca955988a8bc88e1348))
+
+
+### Bug Fixes
+
+* **content:** a reply or edit whose worker died is tried again, not stuck ([66f329b](https://github.com/bamr87/zer0-CMS/commit/66f329bd925c8c54f3be5aef7eaf107378623baf))
+* **content:** hold the Vertex location to Google's shape, and the review's fixes ([4467743](https://github.com/bamr87/zer0-CMS/commit/446774357d67a28752dfa3f5677a5397029191f8))
+* **content:** what running the revise feature live turned up ([57a984c](https://github.com/bamr87/zer0-CMS/commit/57a984cfcedbfd4dd2a94916d5faf369596daf62))
+* **deps:** install without a lockfile where npm ci needed one ([02738b8](https://github.com/bamr87/zer0-CMS/commit/02738b8bc22c3ef8a59926057294471806479306))
+* **extension:** toggle an opt-out switch the way its workflow reads it ([d3edbf6](https://github.com/bamr87/zer0-CMS/commit/d3edbf6e68d3b1209b8b3d6823ba095b6aa52e2f))
+* **newsroom:** refuse an early schedule on Wagtail 8.1.1 ([5dcb858](https://github.com/bamr87/zer0-CMS/commit/5dcb858f50391d42a382eb2c1e1cf07ba51ba565))
+* **newsroom:** refuse an early schedule on Wagtail 8.1.1 ([f126c34](https://github.com/bamr87/zer0-CMS/commit/f126c342c87291bbaf885adbeb2c4aeffd0aed57))
+* **parodynews:** keep the auth and setuptools floors; drop a Django-6-only warning filter ([097d13f](https://github.com/bamr87/zer0-CMS/commit/097d13f301f13b99468b12b78f2ca2834bc5e268))
+* **web:** a content switch sits beside its variable, and its badges are whole ([eedb015](https://github.com/bamr87/zer0-CMS/commit/eedb0152ccfa830e6ce3ef4dcfe59507978ddbea))
+
 ## [1.1.1](https://github.com/bamr87/zer0-CMS/compare/v1.1.0...v1.1.1) (2026-11-18)
 
 
