@@ -408,7 +408,7 @@ def publish_refusal(story, go_live_at=None, *, replayed=False) -> Conflict | Non
     post published in barodybroject after its desk adopted it as a draft): that is the source's publish, not
     a person's. No story's page goes live before its embargo. Every way a page can go live — Write's
     buttons, the Wagtail admin, an agent's tool, an importer, the scheduled publish — is held to this by
-    `workflow.on_page_published`."""
+    `workflow.on_page_published`, and a first schedule by `workflow.on_revision_scheduled`."""
     if story.status in IN_THE_MAKING and not replayed:
         return Conflict(
             f"this page's story is at {story.status}: it goes live through the newsroom — the copy desk publishes "

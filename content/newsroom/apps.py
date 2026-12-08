@@ -8,7 +8,7 @@ the newsroom's; and a story's headline run turned into suggestions
 
 from django.apps import AppConfig
 from django.apps import apps as installed
-from django.db.models.signals import post_migrate
+from django.db.models.signals import post_migrate, post_save
 
 
 class NewsroomConfig(AppConfig):
@@ -18,7 +18,7 @@ class NewsroomConfig(AppConfig):
 
     def ready(self):
         from wagtail.admin import signal_handlers as wagtail_email
-        from wagtail.models import WorkflowState
+        from wagtail.models import Revision, WorkflowState
         from wagtail.signals import (
             page_published,
             workflow_approved,
@@ -35,6 +35,7 @@ class NewsroomConfig(AppConfig):
         workflow_rejected.connect(workflow.on_workflow_rejected, dispatch_uid="newsroom.rejected")
         workflow_cancelled.connect(workflow.on_workflow_cancelled, dispatch_uid="newsroom.cancelled")
         page_published.connect(workflow.on_page_published, dispatch_uid="newsroom.published")
+        post_save.connect(workflow.on_revision_scheduled, sender=Revision, dispatch_uid="newsroom.scheduled")
         run_finished.connect(services.propose_headlines, dispatch_uid="newsroom.headlines")
         # Wagtail's own receivers, by their dispatch_uid: replaced whichever app is ready first, since a
         # receiver connected under a dispatch_uid already taken is not connected again.
