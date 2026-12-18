@@ -128,6 +128,7 @@ A minimal starting point. **Initialize project** writes the same two keys and no
 | `panel` | all 3 keys | which panel sections exist, in what order |
 | `dashboard` | all 5 keys | the dashboard's initial state |
 | `fleet` | `enabled`, `manifestPath` | the Fleet console — **`dispatchAllow` is settings-only, §3.20** |
+| `pipelines` | — | the site's content lanes, run by zer0-CMS's reusable workflows — [PIPELINES.md](PIPELINES.md), ADR 0015 |
 | `logging` | `level` | output-channel verbosity — **but see §3.19** |
 
 ---
