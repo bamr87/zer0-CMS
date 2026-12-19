@@ -43,10 +43,11 @@ Markdown here is **one paragraph per line** — no soft wrapping. CI enforces it
 | [`docs/constitution.md`](constitution.md) | The rules every change to this repo must satisfy, whoever makes it — a human or an AI agent. Agents read this before [AGENTS.md](../AGENTS.md) conventions, the [PRD](../PRD.md), or the [feature catalog](../features/features.yml). Ratified… |
 | [`docs/DISTRIBUTION.md`](DISTRIBUTION.md) | Distribution on the platform — channels (LinkedIn, X, WordPress, GitHub pull requests, newsletters), the queue, the brand guard, a person's approval, the ledger and statistics — and the LinkedIn and X lanes a site that is still files runs… |
 | [`docs/MONOREPO.md`](MONOREPO.md) | Every project under `packages/`, `sites/` and `apps/` — the sources the platform is absorbing (ADR 0006) — how `workspace.yml` and `bin/zer0` manage them as one repository, how they were imported with their history, and what still runs… |
+| [`docs/PIPELINES.md`](PIPELINES.md) | How a content site declares its generate, review and lineage lanes in `zer0.json`, which zer0-CMS reusable workflow runs each, the guardrails the schema holds, and the order in which the fleet's existing lanes move here (ADR 0015). |
 | [`docs/RELEASING.md`](RELEASING.md) | What release-please owns, the repo-owned marketplace job and the secrets it needs, and the operator steps still outstanding. |
 | [`docs/SUBSTACK.md`](SUBSTACK.md) | Carrying a book's chapters — a serial such as the books library's `cost-line` pilot — to a Substack publication: the sanctioned routes (an RSS feed for Substack's importer, a paste-ready copy), the unofficial adapter that is off by… |
 | [`docs/ZER0-STACK.md`](ZER0-STACK.md) | The zer0 stack from this repository's side: the three pillars, the consumer contract `zer0 doctor` checks, and the reusable workflow that runs it. |
-| [`docs/adr/`](adr/README.md) | The architecture decision records, 0001–0010, 0012, 0013 and 0014 (0011 is on an unmerged branch), one per decision that changes how the repository is put together; ADR 0006 (one Python platform, a React frontend, no Ruby) is the current… |
+| [`docs/adr/`](adr/README.md) | The architecture decision records, 0001–0010 and 0012–0015 (0011 is on an unmerged branch), one per decision that changes how the repository is put together; ADR 0006 (one Python platform, a React frontend, no Ruby) is the current target. |
 | [`docs/amendments/`](amendments/README.md) | The numbered, append-only record of every change to the constitution, with its status. |
 
 ### `schemas/`

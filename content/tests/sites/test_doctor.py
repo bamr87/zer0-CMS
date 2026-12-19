@@ -339,3 +339,30 @@ def test_the_distribution_check_reads_the_x_block_as_the_x_lane_does(tmp_path):
     assert "distribution-ledger-unreadable" in [f["rule"] for f in findings(valid, **{"x-log.json": "{ not json"})]
     outside = findings({"account": "bamr87", "queue": "../outside"})
     assert any("distribution.x.queue must be a path inside the repository" in f["evidence"] for f in outside)
+
+
+def test_the_pipelines_block_holds_the_fleet_guardrails(tmp_path):
+    """`pipelines` (ADR 0015): a generating lane names an `*_ENABLED` switch, a cron minute that is not the top of the
+    hour, and a pull request as its only output; no key arms, merges or pushes to main."""
+
+    def problems(pipelines):
+        root = tmp_path / f"s{len(list(tmp_path.iterdir()))}"
+        root.mkdir()
+        (root / "zer0.json").write_text(json.dumps({"$schema": "x", "pipelines": pipelines}))
+        return [f["evidence"] for f in doctor.run(root, today=RECORDED_ON).findings if f["rule"] == "zer0-json-schema"]
+
+    lane = {"id": "content-loop", "agent": "loop-writer", "cron": "11 14 * * *", "switch": "CONTENT_LOOP_ENABLED"}
+    valid = {
+        "generate": [lane, {**lane, "id": "gardener", "cron": "23,53 14 * * 1", "budgetUsd": 10}],
+        "review": {"pullRequest": {"agent": "content-reviewer", "offSwitch": "AI_CONTENT_REVIEW_ENABLED"}},
+        "lineage": {"switch": "ORCHESTRATE_ENABLED", "cron": "30 5 * * *", "postContent": ["scripts/build-graph.rb"]},
+    }
+    assert problems(valid) == []
+    unswitched = {k: v for k, v in lane.items() if k != "switch"}
+    assert any("'switch' is a required property" in p for p in problems({"generate": [unswitched]}))
+    assert any("generate/0/cron" in p for p in problems({"generate": [{**lane, "cron": "0 14 * * *"}]}))
+    assert any("generate/0/switch" in p for p in problems({"generate": [{**lane, "switch": "CONTENT_LOOP"}]}))
+    assert any("generate/0/output" in p for p in problems({"generate": [{**lane, "output": "direct-push"}]}))
+    assert any("'autoMerge' was unexpected" in p for p in problems({"generate": [{**lane, "autoMerge": True}]}))
+    assert any("generate/0/budgetUsd" in p for p in problems({"generate": [{**lane, "budgetUsd": 100}]}))
+    assert any("lineage" in p and "'switch'" in p for p in problems({"lineage": {"cron": "30 5 * * *"}}))
