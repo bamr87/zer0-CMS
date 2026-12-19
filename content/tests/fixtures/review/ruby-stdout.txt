@@ -1,0 +1,56 @@
+🔴 needs work     0  pages/_posts/2026/2026-01-03-messy-post.md
+    [error] frontmatter: Missing required field: `date`
+    [error] frontmatter: Missing required field: `lastmod`
+    [error] frontmatter: Missing required field: `description`
+    [error] frontmatter: Missing required field: `layout`
+    [error] frontmatter: Missing required field: `author`
+    [warning] frontmatter: `categories` should be a YAML list, not a bare string
+    [warning] frontmatter: `tags` should be a YAML list, not a bare string
+    [warning] seo: Title is 5 chars (aim for 30–60)
+    [warning] seo: No meta description — add a 120–160 char `description`
+    [info] seo: Only 1 keyword(s) — aim for 3–10
+    [info] seo: No preview/social image set
+    [warning] quality: Only ~27 words — below the 300-word minimum (reads as a stub)
+    [warning] quality: Heading level jumps from H1 to H4 — don't skip levels
+    [info] quality: Code fence without a language (use ```bash, ```ruby, …)
+    [warning] accessibility: Image missing alt text: `img/missing-alt.png`
+    [info] quality: 2 bare URL(s) — wrap as [text](url)
+    [info] style: Use "GitHub" instead of "Github"
+    [info] style: Use "JavaScript" instead of "Javascript"
+🔴 needs work     0  pages/_notes/no-front-matter.md
+    [error] frontmatter: Missing required field: `title`
+    [error] frontmatter: Missing required field: `description`
+    [error] frontmatter: Missing required field: `date`
+    [error] frontmatter: Missing required field: `lastmod`
+    [error] frontmatter: Missing required field: `layout`
+    [error] frontmatter: Missing required field: `categories`
+    [error] frontmatter: Missing required field: `tags`
+    [error] frontmatter: Missing required field: `author`
+    [error] frontmatter: Missing required field: `difficulty`
+    [error] frontmatter: Missing required field: `permalink`
+    [warning] seo: No meta description — add a 120–160 char `description`
+    [warning] quality: Only ~11 words — below the 50-word minimum (reads as a stub)
+    [info] quality: Fewer than 1 H2 heading(s) — add sections for scannability
+    [info] style: Use "Jekyll" instead of "Jekyl"
+🔴 needs work    28  pages/_docs/long-doc.md
+    [error] frontmatter: Missing required field: `lastmod`
+    [error] frontmatter: Missing required field: `layout`
+    [error] frontmatter: Missing required field: `categories`
+    [error] frontmatter: Missing required field: `tags`
+    [warning] seo: Title is 75 chars — over 60, will truncate in search results
+    [warning] seo: Description is 180 chars — over 160, will truncate
+    [info] seo: 12 keywords — trim to 10 most relevant
+    [info] quality: ~4107 words — over 4000; consider splitting into multiple pages
+🔴 needs work    64  pages/about-x.md
+    [error] frontmatter: Missing required field: `layout`
+    [error] frontmatter: Missing required field: `lastmod`
+    [warning] seo: Description is 5 chars (aim for 120–160)
+    [info] seo: No `keywords` — a 3–10 item list aids AI-engine optimization (AIEO)
+🟡 acceptable    79  pages/_notes/bad-yaml.md
+    [error] frontmatter: Front matter is not valid YAML
+    [warning] quality: Only ~1 words — below the 50-word minimum (reads as a stub)
+    [info] quality: Fewer than 1 H2 heading(s) — add sections for scannability
+🟢 excellent    100  pages/_posts/2026/2026-01-02-clean-post.md
+
+Average: 45.2/100  (6 file(s), default threshold 70)
+Failing: pages/_posts/2026/2026-01-03-messy-post.md, pages/_notes/no-front-matter.md, pages/_docs/long-doc.md, pages/about-x.md

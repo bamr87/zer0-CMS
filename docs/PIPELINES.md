@@ -30,8 +30,31 @@ zer0.json pipelines ──▶ thin caller (.github/workflows/zer0-<lane>.yml) �
 | Key | What it declares | Runs in |
 |---|---|---|
 | `generate[]` | A lane that writes content as `agent` (`.claude/agents/<agent>.md` in the site) and opens one pull request per run: `id`, `agent`, `switch` (required), `prompt`, `cron`, `model`, `budgetUsd`, `maxTurns`, `timeoutMinutes`, `description` | `zer0-generate.yml` (planned) |
-| `review.pullRequest` | The content review on pull requests: a deterministic tier that always runs and a model tier as `agent`, stopped only when `offSwitch` is `'false'`; `paths`, `budgetUsd` | `zer0-review.yml` (planned) |
+| `review.pullRequest` | The content review on pull requests: a deterministic tier that always runs and a model tier as `agent`, stopped only when `offSwitch` is `'false'`; `paths`, `budgetUsd` | `zer0-review.yml` |
 | `lineage` | An org hub's growth engine: `policy`, `seeds`, `switch` (required), `cron`, and `postContent` commands the hub runs on each member's checkout after Illustrate and before publish | `zer0-lineage.yml` (planned) |
+
+## The review workflow
+
+`zer0-review.yml` replaces each site's `ai-content-review.yml` and `scripts/content-review.rb`. Its deterministic tier is `python -m sites.review SITE --changed` (`content/sites/review.py`), the Ruby script ported check for check and held to its recorded output (`content/tests/sites/test_review.py`); it reads the site's own `.github/config/content_review.yml` and `frontmatter_schema.yml`, so a site keeps its thresholds. Its model tier runs the site's own reviewing agent through the hub's `claude-run`, read-only, as a delta review. Both sticky comments keep their old headers, so open pull requests carry on. A caller:
+
+```yaml
+on:
+  pull_request:
+    paths: ["pages/**/*.md", ".github/config/content_review.yml", ".claude/agents/content-reviewer.md"]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+jobs:
+  review:
+    uses: bamr87/zer0-CMS/.github/workflows/zer0-review.yml@main
+    with:
+      ai-enabled: ${{ vars.AI_CONTENT_REVIEW_ENABLED != 'false' }}
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+```
+
+The off switch stays the caller's repository variable, read in the caller and passed as `ai-enabled`, so `review.pullRequest.offSwitch` names a variable in the site's own repository. Other inputs: `site-path`, `base`, `agent`, `model`, `max-turns`, `budget-usd` and `auth-order` (default `oauth`, as the copies it replaces). A fork's pull request gets the job summary and the `content-review-results` artifact, never a comment.
 
 Distribution is not here: LinkedIn and X keep their `distribution` block and their own reusable workflows ([DISTRIBUTION.md](DISTRIBUTION.md)).
 

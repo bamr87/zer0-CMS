@@ -1,0 +1,356 @@
+# zer0 review — the pull-request content reviewer, as a reusable workflow
+# (ADR 0015, `pipelines.review.pullRequest` in a site's zer0.json; docs/PIPELINES.md).
+#
+# It replaces the `ai-content-review.yml` + `scripts/content-review.rb` pair
+# that zer0-mistakes, ai-world-view and year-of-ai each carried a copy of. A
+# content repository calls it from its own pull_request workflow:
+#
+#   on:
+#     pull_request:
+#       paths: ["pages/**/*.md", ".github/config/content_review.yml", ".claude/agents/content-reviewer.md"]
+#   permissions:
+#     contents: read
+#     pull-requests: write
+#     issues: write
+#   jobs:
+#     review:
+#       uses: bamr87/zer0-CMS/.github/workflows/zer0-review.yml@main
+#       with:
+#         # The off switch stays the caller's repository variable: unset is on.
+#         ai-enabled: ${{ vars.AI_CONTENT_REVIEW_ENABLED != 'false' }}
+#       secrets:
+#         CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+#
+# Two tiers, as before:
+#   1. Deterministic — `python -m sites.review` from zer0-CMS's content/ (the
+#      Python port of content-review.rb; PyYAML and wcmatch, no Django, no
+#      Ruby) over the files the pull request changed, reading the site's own
+#      .github/config/content_review.yml and frontmatter_schema.yml. Always
+#      runs, needs no secret. Its summary is a sticky comment (`ai-content-review`)
+#      created only when there are findings and otherwise only updated, so a
+#      clean run resolves an earlier one without adding noise.
+#   2. Model — the site's own `.claude/agents/<agent>.md` subagent through the
+#      fleet's claude-run action (credential order, turn cap and dollar cap),
+#      read-only, as a delta review against the one it last posted, with
+#      findings a maintainer settled in the discussion left settled. It runs
+#      only on a pull_request, with a credential, with content to review, and
+#      while `ai-enabled` is true; its sticky comment is `ai-content-review-agent`.
+#
+# The sticky headers are the old workflow's, so a repository that switches
+# keeps updating the comments its open pull requests already carry. A pull
+# request from a fork gets the job summary and the artifact, never a comment
+# (its token cannot write one). Like zer0-linkedin.yml and zer0-x.yml, this
+# workflow declares no permissions, so the caller's grant applies.
+name: zer0-review
+
+on:
+  workflow_call:
+    inputs:
+      site-path:
+        description: "Path to the site root (where .github/config/content_review.yml is), relative to the caller repository root"
+        type: string
+        required: false
+        default: "."
+      base:
+        description: "Base git ref to diff against (default: origin/<the pull request's base branch>, else origin/main)"
+        type: string
+        required: false
+        default: ""
+      ai-enabled:
+        description: "Run the model tier (pass the caller's off switch: vars.AI_CONTENT_REVIEW_ENABLED != 'false')"
+        type: boolean
+        required: false
+        default: true
+      agent:
+        description: "The reviewing subagent, .claude/agents/<agent>.md in the caller repository"
+        type: string
+        required: false
+        default: content-reviewer
+      model:
+        description: "Exact model id for the model tier"
+        type: string
+        required: false
+        default: claude-sonnet-5-5
+      max-turns:
+        description: "Turn cap for the model tier"
+        type: number
+        required: false
+        default: 30
+      budget-usd:
+        description: "Dollar cap for the model tier (the pipelines schema allows at most 25)"
+        type: number
+        required: false
+        default: 10
+      auth-order:
+        description: "Credential order for claude-run (oauth, api_key, or both comma-separated)"
+        type: string
+        required: false
+        default: oauth
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+      ANTHROPIC_API_KEY:
+        required: false
+
+jobs:
+  deterministic:
+    name: Content review (deterministic)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: zer0-review-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.site-path }}
+      cancel-in-progress: true
+    outputs:
+      has_content: ${{ steps.review.outputs.has_content }}
+    steps:
+      # In a called workflow `github.repository` is the caller: the content repository.
+      - name: Check out the site
+        uses: actions/checkout@v7
+        with:
+          path: site
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out zer0-CMS (the reviewer only)
+        uses: actions/checkout@v7
+        with:
+          repository: bamr87/zer0-CMS
+          ref: main
+          path: zer0-cms
+          sparse-checkout: content/sites
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --quiet pyyaml wcmatch
+
+      - name: Run the review
+        id: review
+        env:
+          SITE_PATH: ${{ inputs.site-path }}
+          BASE_INPUT: ${{ inputs.base }}
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          case "$SITE_PATH" in
+            /* | .. | ../* | */.. | */../*)
+              echo "::error::site-path must be relative to the repository root and stay inside it: $SITE_PATH"
+              exit 2 ;;
+          esac
+          if [ ! -d "site/$SITE_PATH" ]; then
+            echo "::error::site-path is not a directory in the repository: $SITE_PATH"
+            exit 2
+          fi
+          base="${BASE_INPUT:-origin/${BASE_BRANCH:-main}}"
+          mkdir -p review
+          (cd zer0-cms/content && python -m sites.review "$GITHUB_WORKSPACE/site/$SITE_PATH" \
+            --changed --base "$base" \
+            --json "$GITHUB_WORKSPACE/review/content-review.json" \
+            --summary "$GITHUB_WORKSPACE/review/content-review.md" --quiet)
+          cat review/content-review.md >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          files = json.load(open("review/content-review.json"))["files"]
+          print(f"has_content={'true' if files else 'false'}")
+          print(f"issues={sum(len(f['issues']) for f in files)}")
+          PY
+
+      - name: Post the findings
+        if: github.event_name == 'pull_request' && steps.review.outputs.issues != '0' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: ai-content-review
+          path: review/content-review.md
+
+      - name: Resolve the findings comment (clean run)
+        if: github.event_name == 'pull_request' && steps.review.outputs.issues == '0' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: ai-content-review
+          only_update: true
+          path: review/content-review.md
+
+      - name: Upload the results
+        uses: actions/upload-artifact@v7
+        with:
+          name: content-review-results
+          path: review/
+          retention-days: 30
+          if-no-files-found: ignore
+
+  model:
+    name: Content review (${{ inputs.agent }})
+    needs: deterministic
+    if: >-
+      github.event_name == 'pull_request'
+      && inputs.ai-enabled
+      && needs.deterministic.outputs.has_content == 'true'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: zer0-review-model-${{ github.repository }}-${{ github.event.pull_request.number }}-${{ inputs.site-path }}
+      cancel-in-progress: true
+    steps:
+      - name: Check for a credential
+        id: gate
+        env:
+          OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$OAUTH" ] || [ -n "$API_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Claude credential passed — skipping the model tier (the deterministic tier ran)."
+          fi
+
+      # The agent works in the site checkout, at the workspace root.
+      - name: Check out the site
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the deterministic results
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/download-artifact@v7
+        with:
+          name: content-review-results
+          path: /tmp/content-review
+
+      # claude-run installs the Claude Code CLI with npm.
+      - name: Set up Node
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      # Delta discipline: the last review this agent posted, and the human
+      # discussion (a finding a maintainer declined there is settled).
+      - name: Fetch the previous review and the discussion
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body | contains("<!-- Sticky Pull Request Commentai-content-review-agent -->")) | .body' 2>/dev/null \
+            | sed -e '/<!-- Sticky Pull Request Comment/d' -e '/^## 🤖 Claude Code Content Review$/d' \
+            > /tmp/previous-agent-review.md || true
+          gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body | contains("<!-- Sticky Pull Request Comment") | not) | "--- @\(.user.login) ---\n\(.body)\n"' 2>/dev/null \
+            | head -c 20000 > /tmp/pr-discussion.md || true
+          if [ -s /tmp/previous-agent-review.md ]; then
+            echo "Previous agent review found — running a delta review."
+          else
+            echo "No previous agent review — running a full first review."
+          fi
+
+      - name: Run the reviewing agent (headless, read-only)
+        id: claude
+        if: steps.gate.outputs.enabled == 'true'
+        continue-on-error: true
+        uses: bamr87/bamr87/.github/actions/claude-run@main
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_AUTH_ORDER: ${{ inputs.auth-order }}
+        with:
+          prompt: |-
+            Use the ${{ inputs.agent }} subagent to review the Markdown content files
+            changed on this branch versus origin/${{ github.base_ref }} (the site
+            root is `${{ inputs.site-path }}`). Follow the per-collection thresholds
+            in its .github/config/content_review.yml and any instructions files
+            that config names. Focus on SEO, consistency, polish, accessibility,
+            and technical accuracy. The deterministic tier's results are in
+            /tmp/content-review/content-review.json; do not repeat its findings.
+
+            DELTA RULES — /tmp/previous-agent-review.md holds the review you
+            already posted on this pull request (empty file = first review).
+            When it is non-empty: report ONLY (a) findings that are genuinely
+            NEW since that review and (b) previously-reported actionable
+            findings that remain unresolved. Do NOT restate resolved items
+            (one line acknowledging resolution is enough), do NOT re-review
+            files whose content is unchanged since the previous review, and do
+            NOT add new nice-to-have polish suggestions for files you already
+            reviewed once — "nothing new" is the expected steady state of a
+            well-tended pull request.
+
+            SETTLED FINDINGS — /tmp/pr-discussion.md holds the human/non-sticky
+            discussion on this pull request. A prior finding that a maintainer
+            has explicitly declined or answered there is SETTLED: do not
+            re-report it (regardless of your own judgement) unless the
+            underlying file content has changed since their reply. Reviews
+            advise; maintainers decide.
+
+            If nothing is new and nothing actionable remains, output exactly
+            the single line:
+            NO_NEW_FINDINGS
+
+            Output ONLY the final Markdown review (verdict + per-file findings +
+            summary) — or the NO_NEW_FINDINGS line — to stdout. Never include
+            the "## 🤖 Claude Code Content Review" header or any
+            "<!-- Sticky Pull Request Comment… -->" marker (the workflow adds
+            those). Do not modify any files, and do not print anything before
+            or after the review.
+          # Read-only: posting is the sticky-comment steps' job. `default` makes
+          # this allowlist the whole grant (claude-run's own default, acceptEdits,
+          # would let the agent edit files).
+          tools: "Task,Read,Grep,Glob,Bash(git diff:*),Bash(git merge-base:*),Bash(cat /tmp/content-review/content-review.json)"
+          permission-mode: default
+          model: ${{ inputs.model }}
+          max-turns: ${{ inputs.max-turns }}
+          max-budget-usd: ${{ inputs.budget-usd }}
+          out: /tmp/agent-review.md
+
+      # Raw API or billing errors and empty output are job-log warnings, never comments.
+      - name: Decide what reaches the pull request
+        id: agent
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          AGENT_OUTCOME: ${{ steps.claude.outcome }}
+        run: |
+          set +e
+          echo "claude-run outcome: $AGENT_OUTCOME"
+          if [ "$AGENT_OUTCOME" != "success" ] || [ ! -s /tmp/agent-review.md ]; then
+            echo "::warning::the reviewing agent produced no review (claude-run: $AGENT_OUTCOME) — not posting a comment."
+            echo "post=skip" >> "$GITHUB_OUTPUT"
+          elif [ "$(wc -l < /tmp/agent-review.md)" -lt 5 ] \
+               && grep -qiE 'credit balance|billing|invalid.*api.?key|authentication_error|not_found_error|overloaded_error' /tmp/agent-review.md; then
+            echo "::warning::the reviewing agent returned an API error, not a review — not posting it: $(head -c 200 /tmp/agent-review.md)"
+            echo "post=skip" >> "$GITHUB_OUTPUT"
+          elif grep -qx 'NO_NEW_FINDINGS' <(sed -e 's/^[[:space:]]*//;s/[[:space:]]*$//' /tmp/agent-review.md | grep -v '^$'); then
+            {
+              echo "## 🤖 Claude Code Content Review"
+              echo
+              echo "✅ No new findings since the previous review (checked at ${GITHUB_SHA:0:7})."
+            } > /tmp/agent-review-final.md
+            echo "post=update-only" >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "## 🤖 Claude Code Content Review"
+              echo
+              sed -e '/<!-- Sticky Pull Request Comment/d' \
+                  -e '/^## 🤖 Claude Code Content Review$/d' /tmp/agent-review.md
+            } > /tmp/agent-review-final.md
+            echo "post=full" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Post the review
+        if: steps.agent.outputs.post == 'full'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: ai-content-review-agent
+          path: /tmp/agent-review-final.md
+
+      # "No new findings" only updates an existing comment, never creates one.
+      - name: Mark the previous review settled
+        if: steps.agent.outputs.post == 'update-only'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: ai-content-review-agent
+          only_update: true
+          path: /tmp/agent-review-final.md
