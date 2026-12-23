@@ -542,6 +542,14 @@ platform:
       studio: web/packages/ui/test/sites.test.tsx
       extension: web/packages/webview/test/host.test.tsx
       ops: content/tests/sites/test_doctor.py::test_each_scenario_matches_the_ruby_doctor
+  - id: sites.review
+    what: The pull-request content review of a site that is still files — front matter, SEO, structure and terminology scored against the site's own thresholds, then its reviewing agent as a delta review.
+    # ADR 0015 step 3 (2026-12-19): content/sites/review.py is the content-review.rb that zer0-mistakes, ai-world-view
+    # and year-of-ai each carried, held to its recorded output; the reusable zer0-review.yml runs it and the model tier
+    # (ops). The studio's own review of a page is suggestions.* and the brand guard; this row is the files-side lane.
+    surfaces: {ops: done}
+    proof:
+      ops: content/tests/sites/test_review.py::test_it_reproduces_the_ruby_reviewer_output
   - id: sites.monitor
     what: Scheduled uptime, broken-link, performance and Core Web Vitals, accessibility and SEO checks, with history, trends and alerts.
     surfaces: {api: missing, studio: missing, extension: missing, ops: missing}

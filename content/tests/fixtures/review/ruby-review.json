@@ -1,0 +1,314 @@
+{
+  "files": [
+    {
+      "file": "pages/_posts/2026/2026-01-02-clean-post.md",
+      "collection": "posts",
+      "score": 100,
+      "fail_under": 70,
+      "verdict": "🟢 excellent",
+      "instructions": [
+        ".github/instructions/content-review.instructions.md"
+      ],
+      "issues": [
+
+      ]
+    },
+    {
+      "file": "pages/_posts/2026/2026-01-03-messy-post.md",
+      "collection": "posts",
+      "score": 0,
+      "fail_under": 70,
+      "verdict": "🔴 needs work",
+      "instructions": [
+        ".github/instructions/content-review.instructions.md"
+      ],
+      "issues": [
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `date`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `lastmod`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `description`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `layout`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `author`"
+        },
+        {
+          "severity": "warning",
+          "category": "frontmatter",
+          "message": "`categories` should be a YAML list, not a bare string"
+        },
+        {
+          "severity": "warning",
+          "category": "frontmatter",
+          "message": "`tags` should be a YAML list, not a bare string"
+        },
+        {
+          "severity": "warning",
+          "category": "seo",
+          "message": "Title is 5 chars (aim for 30–60)"
+        },
+        {
+          "severity": "warning",
+          "category": "seo",
+          "message": "No meta description — add a 120–160 char `description`"
+        },
+        {
+          "severity": "info",
+          "category": "seo",
+          "message": "Only 1 keyword(s) — aim for 3–10"
+        },
+        {
+          "severity": "info",
+          "category": "seo",
+          "message": "No preview/social image set"
+        },
+        {
+          "severity": "warning",
+          "category": "quality",
+          "message": "Only ~27 words — below the 300-word minimum (reads as a stub)"
+        },
+        {
+          "severity": "warning",
+          "category": "quality",
+          "message": "Heading level jumps from H1 to H4 — don't skip levels"
+        },
+        {
+          "severity": "info",
+          "category": "quality",
+          "message": "Code fence without a language (use ```bash, ```ruby, …)"
+        },
+        {
+          "severity": "warning",
+          "category": "accessibility",
+          "message": "Image missing alt text: `img/missing-alt.png`"
+        },
+        {
+          "severity": "info",
+          "category": "quality",
+          "message": "2 bare URL(s) — wrap as [text](url)"
+        },
+        {
+          "severity": "info",
+          "category": "style",
+          "message": "Use \"GitHub\" instead of \"Github\""
+        },
+        {
+          "severity": "info",
+          "category": "style",
+          "message": "Use \"JavaScript\" instead of \"Javascript\""
+        }
+      ]
+    },
+    {
+      "file": "pages/_notes/bad-yaml.md",
+      "collection": "notes",
+      "score": 79,
+      "fail_under": 70,
+      "verdict": "🟡 acceptable",
+      "instructions": [
+        ".github/instructions/content-review.instructions.md"
+      ],
+      "issues": [
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Front matter is not valid YAML"
+        },
+        {
+          "severity": "warning",
+          "category": "quality",
+          "message": "Only ~1 words — below the 50-word minimum (reads as a stub)"
+        },
+        {
+          "severity": "info",
+          "category": "quality",
+          "message": "Fewer than 1 H2 heading(s) — add sections for scannability"
+        }
+      ]
+    },
+    {
+      "file": "pages/_notes/no-front-matter.md",
+      "collection": "notes",
+      "score": 0,
+      "fail_under": 70,
+      "verdict": "🔴 needs work",
+      "instructions": [
+        ".github/instructions/content-review.instructions.md"
+      ],
+      "issues": [
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `title`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `description`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `date`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `lastmod`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `layout`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `categories`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `tags`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `author`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `difficulty`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `permalink`"
+        },
+        {
+          "severity": "warning",
+          "category": "seo",
+          "message": "No meta description — add a 120–160 char `description`"
+        },
+        {
+          "severity": "warning",
+          "category": "quality",
+          "message": "Only ~11 words — below the 50-word minimum (reads as a stub)"
+        },
+        {
+          "severity": "info",
+          "category": "quality",
+          "message": "Fewer than 1 H2 heading(s) — add sections for scannability"
+        },
+        {
+          "severity": "info",
+          "category": "style",
+          "message": "Use \"Jekyll\" instead of \"Jekyl\""
+        }
+      ]
+    },
+    {
+      "file": "pages/_docs/long-doc.md",
+      "collection": "docs",
+      "score": 28,
+      "fail_under": 70,
+      "verdict": "🔴 needs work",
+      "instructions": [
+        ".github/instructions/content-review.instructions.md"
+      ],
+      "issues": [
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `lastmod`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `layout`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `categories`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `tags`"
+        },
+        {
+          "severity": "warning",
+          "category": "seo",
+          "message": "Title is 75 chars — over 60, will truncate in search results"
+        },
+        {
+          "severity": "warning",
+          "category": "seo",
+          "message": "Description is 180 chars — over 160, will truncate"
+        },
+        {
+          "severity": "info",
+          "category": "seo",
+          "message": "12 keywords — trim to 10 most relevant"
+        },
+        {
+          "severity": "info",
+          "category": "quality",
+          "message": "~4107 words — over 4000; consider splitting into multiple pages"
+        }
+      ]
+    },
+    {
+      "file": "pages/about-x.md",
+      "collection": "pages",
+      "score": 64,
+      "fail_under": 70,
+      "verdict": "🔴 needs work",
+      "instructions": [
+        ".github/instructions/content-review.instructions.md"
+      ],
+      "issues": [
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `layout`"
+        },
+        {
+          "severity": "error",
+          "category": "frontmatter",
+          "message": "Missing required field: `lastmod`"
+        },
+        {
+          "severity": "warning",
+          "category": "seo",
+          "message": "Description is 5 chars (aim for 120–160)"
+        },
+        {
+          "severity": "info",
+          "category": "seo",
+          "message": "No `keywords` — a 3–10 item list aids AI-engine optimization (AIEO)"
+        }
+      ]
+    }
+  ],
+  "average_score": 45.2,
+  "default_fail_under": 70
+}

@@ -20,6 +20,9 @@ jsonschema
 referencing
 PyYAML
 Markdown
+# zer0 review's scope and collection globs (sites/review.py): Ruby's File.fnmatch with FNM_PATHNAME and
+# FNM_EXTGLOB — `**/`, braces, no leading dot — which the stdlib's fnmatch does not do.
+wcmatch
 # Serving.
 gunicorn
 whitenoise

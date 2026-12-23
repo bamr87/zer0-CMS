@@ -1,0 +1,88 @@
+## 📝 AI Content Review — deterministic checks
+
+Reviewed **6** file(s) · average score **45.2/100** · pass threshold **70** (per-collection).
+
+| File | Collection | Score | Verdict |
+| --- | --- | ---: | --- |
+| `pages/_posts/2026/2026-01-03-messy-post.md` | posts | 0/70 | 🔴 needs work |
+| `pages/_notes/no-front-matter.md` | notes | 0/70 | 🔴 needs work |
+| `pages/_docs/long-doc.md` | docs | 28/70 | 🔴 needs work |
+| `pages/about-x.md` | pages | 64/70 | 🔴 needs work |
+| `pages/_notes/bad-yaml.md` | notes | 79/70 | 🟡 acceptable |
+| `pages/_posts/2026/2026-01-02-clean-post.md` | posts | 100/70 | 🟢 excellent |
+
+<details><summary><code>pages/_posts/2026/2026-01-03-messy-post.md</code> — 18 item(s), score 0</summary>
+
+- ❌ **frontmatter** — Missing required field: `date`
+- ❌ **frontmatter** — Missing required field: `lastmod`
+- ❌ **frontmatter** — Missing required field: `description`
+- ❌ **frontmatter** — Missing required field: `layout`
+- ❌ **frontmatter** — Missing required field: `author`
+- ⚠️ **frontmatter** — `categories` should be a YAML list, not a bare string
+- ⚠️ **frontmatter** — `tags` should be a YAML list, not a bare string
+- ⚠️ **seo** — Title is 5 chars (aim for 30–60)
+- ⚠️ **seo** — No meta description — add a 120–160 char `description`
+- ⚠️ **quality** — Only ~27 words — below the 300-word minimum (reads as a stub)
+- ⚠️ **quality** — Heading level jumps from H1 to H4 — don't skip levels
+- ⚠️ **accessibility** — Image missing alt text: `img/missing-alt.png`
+- ℹ️ **style** — Use "JavaScript" instead of "Javascript"
+- ℹ️ **style** — Use "GitHub" instead of "Github"
+- ℹ️ **quality** — 2 bare URL(s) — wrap as [text](url)
+- ℹ️ **quality** — Code fence without a language (use ```bash, ```ruby, …)
+- ℹ️ **seo** — No preview/social image set
+- ℹ️ **seo** — Only 1 keyword(s) — aim for 3–10
+
+</details>
+
+<details><summary><code>pages/_notes/bad-yaml.md</code> — 3 item(s), score 79</summary>
+
+- ❌ **frontmatter** — Front matter is not valid YAML
+- ⚠️ **quality** — Only ~1 words — below the 50-word minimum (reads as a stub)
+- ℹ️ **quality** — Fewer than 1 H2 heading(s) — add sections for scannability
+
+</details>
+
+<details><summary><code>pages/_notes/no-front-matter.md</code> — 14 item(s), score 0</summary>
+
+- ❌ **frontmatter** — Missing required field: `title`
+- ❌ **frontmatter** — Missing required field: `description`
+- ❌ **frontmatter** — Missing required field: `date`
+- ❌ **frontmatter** — Missing required field: `lastmod`
+- ❌ **frontmatter** — Missing required field: `layout`
+- ❌ **frontmatter** — Missing required field: `categories`
+- ❌ **frontmatter** — Missing required field: `tags`
+- ❌ **frontmatter** — Missing required field: `author`
+- ❌ **frontmatter** — Missing required field: `difficulty`
+- ❌ **frontmatter** — Missing required field: `permalink`
+- ⚠️ **seo** — No meta description — add a 120–160 char `description`
+- ⚠️ **quality** — Only ~11 words — below the 50-word minimum (reads as a stub)
+- ℹ️ **quality** — Fewer than 1 H2 heading(s) — add sections for scannability
+- ℹ️ **style** — Use "Jekyll" instead of "Jekyl"
+
+</details>
+
+<details><summary><code>pages/_docs/long-doc.md</code> — 8 item(s), score 28</summary>
+
+- ❌ **frontmatter** — Missing required field: `lastmod`
+- ❌ **frontmatter** — Missing required field: `layout`
+- ❌ **frontmatter** — Missing required field: `categories`
+- ❌ **frontmatter** — Missing required field: `tags`
+- ⚠️ **seo** — Title is 75 chars — over 60, will truncate in search results
+- ⚠️ **seo** — Description is 180 chars — over 160, will truncate
+- ℹ️ **seo** — 12 keywords — trim to 10 most relevant
+- ℹ️ **quality** — ~4107 words — over 4000; consider splitting into multiple pages
+
+</details>
+
+<details><summary><code>pages/about-x.md</code> — 4 item(s), score 64</summary>
+
+- ❌ **frontmatter** — Missing required field: `layout`
+- ❌ **frontmatter** — Missing required field: `lastmod`
+- ⚠️ **seo** — Description is 5 chars (aim for 120–160)
+- ℹ️ **seo** — No `keywords` — a 3–10 item list aids AI-engine optimization (AIEO)
+
+</details>
+
+---
+_Deterministic tier (frontmatter + SEO + structure). The Claude Code
+content-reviewer agent covers tone, clarity, and accuracy separately._
