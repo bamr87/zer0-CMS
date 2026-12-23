@@ -2,6 +2,13 @@
 
 All notable changes to zer0-CMS are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0](https://github.com/bamr87/zer0-CMS/compare/v1.3.0...v1.4.0) (2026-12-23)
+
+
+### Features
+
+* **content:** zer0-review, the shared pull-request content reviewer (ADR 0015 step 3) ([e527b24](https://github.com/bamr87/zer0-CMS/commit/e527b24cafa53413aa23535ed04d0cb7664baf21))
+
 ## [1.3.0](https://github.com/bamr87/zer0-CMS/compare/v1.2.0...v1.3.0) (2026-12-19)
 
 
