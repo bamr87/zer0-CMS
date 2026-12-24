@@ -1,0 +1,4 @@
+# Generated; CI compares them byte for byte.
+schemas/(openapi|graphql|content)/.*
+# Recordings a test pins.
+content/agents/recordings/.*
