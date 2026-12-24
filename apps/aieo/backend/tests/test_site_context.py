@@ -547,8 +547,9 @@ def test_broken_revalidation_does_not_empty_the_dataset(site, workspace, monkeyp
         default=0,
     )
     assert css_after == css_before
-    assert second.animation_profile["pages_with_motion"] == (
-        first.animation_profile["pages_with_motion"]
+    assert (
+        second.animation_profile["pages_with_motion"]
+        == (first.animation_profile["pages_with_motion"])
     )
 
     # And the good bodies must still be on disk for the next run.

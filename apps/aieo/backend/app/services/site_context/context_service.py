@@ -122,9 +122,9 @@ class SiteContextService:
                 if renderer is not None:
                     ctx.phases["map"]["render"] = renderer.stats()
                     if not renderer.available():
-                        ctx.phases["map"][
-                            "render_fallback"
-                        ] = renderer.unavailable_reason
+                        ctx.phases["map"]["render_fallback"] = (
+                            renderer.unavailable_reason
+                        )
 
                 # ---- phase 2: extract + metadata analysis ----
                 if map_only:

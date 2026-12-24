@@ -100,3 +100,4 @@ media/fleet-feedback-capture.js
 # Local caches a checkout may carry; CI never has them, so they must not change the list.
 .ruff_cache/**
 .frontmatter/**
+ruff.toml

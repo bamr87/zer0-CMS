@@ -122,8 +122,7 @@ def render_text_pdf(title: str, text: str) -> bytes:
     for num in range(1, total + 1):
         out += f"{offsets[num]:010d} 00000 n \n".encode("latin-1")
     out += (
-        f"trailer\n<< /Size {total + 1} /Root 1 0 R >>\n"
-        f"startxref\n{xref_pos}\n%%EOF"
+        f"trailer\n<< /Size {total + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF"
     ).encode("latin-1")
     return bytes(out)
 
