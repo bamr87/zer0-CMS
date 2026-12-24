@@ -2,3 +2,5 @@
 schemas/(openapi|graphql|content)/.*
 # Recordings a test pins.
 content/agents/recordings/.*
+# The generated API client; CI compares it byte for byte (npm run check:api).
+web/packages/api/src/schema\.d\.ts

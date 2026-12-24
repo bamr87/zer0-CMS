@@ -50,8 +50,5 @@ python-multipart
 # Development
 pytest
 pytest-asyncio
-black
 ruff
 mypy
-
-

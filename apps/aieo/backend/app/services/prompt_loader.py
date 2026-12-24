@@ -160,7 +160,7 @@ Evaluate contextually: consider what type of content this is and what patterns a
             table_info = []
             for i, t in enumerate(tables[:10]):
                 table_info.append(
-                    f"  - Table {i+1}: {t.get('row_count', 0)} rows × {t.get('column_count', 0)} columns"
+                    f"  - Table {i + 1}: {t.get('row_count', 0)} rows × {t.get('column_count', 0)} columns"
                 )
                 if t.get("rows"):
                     header_row = " | ".join(str(c) for c in t["rows"][0][:5])

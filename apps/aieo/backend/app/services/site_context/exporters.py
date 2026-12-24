@@ -376,15 +376,15 @@ def export_html(ctx: SiteContext) -> str:
                 )
             w("</p>")
         if style.get("font_families"):
-            w(f'<p><b>Type:</b> {e(", ".join(style["font_families"][:6]))}</p>')
+            w(f"<p><b>Type:</b> {e(', '.join(style['font_families'][:6]))}</p>")
         for name in (style.get("frameworks") or []) + (
             style.get("js_frameworks") or []
         ):
             w(f'<span class="badge">{e(name)}</span>')
         if anim.get("summary"):
-            w(f'<p><b>Motion:</b> {e(str(anim["summary"]))}</p>')
+            w(f"<p><b>Motion:</b> {e(str(anim['summary']))}</p>")
         if anim.get("libraries"):
-            w(f'<p><b>Motion libraries:</b> {e(", ".join(anim["libraries"]))}</p>')
+            w(f"<p><b>Motion libraries:</b> {e(', '.join(anim['libraries']))}</p>")
         w("</div>")
 
     inter = ctx.interactivity_profile or {}
@@ -396,7 +396,7 @@ def export_html(ctx: SiteContext) -> str:
             label = page.get("title") or page["url"]
             w(
                 f'<li><a href="{e(page["url"])}" rel="nofollow noopener">{e(str(label))}</a>'
-                f' — {e("; ".join(page["signals"][:2]))}</li>'
+                f" — {e('; '.join(page['signals'][:2]))}</li>"
             )
         w("</ul></div>")
 
@@ -416,9 +416,9 @@ def export_html(ctx: SiteContext) -> str:
         for hub in ctx.hubs[:12]:
             w(
                 f'<tr><td><a href="{e(hub["url"])}" rel="nofollow noopener">'
-                f'{e(str(hub.get("title") or hub["url"]))}</a></td>'
-                f'<td>{hub.get("in_degree", 0)}</td><td>{hub.get("out_degree", 0)}</td>'
-                f'<td>{hub.get("depth", 0)}</td></tr>'
+                f"{e(str(hub.get('title') or hub['url']))}</a></td>"
+                f"<td>{hub.get('in_degree', 0)}</td><td>{hub.get('out_degree', 0)}</td>"
+                f"<td>{hub.get('depth', 0)}</td></tr>"
             )
         w("</table></div>")
 

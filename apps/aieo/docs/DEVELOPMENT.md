@@ -14,6 +14,7 @@ This guide covers development workflows, coding standards, and best practices fo
 ### Initial Setup
 
 1. **Clone and install:**
+
    ```bash
    git clone https://github.com/your-username/aieo.git
    cd aieo
@@ -21,12 +22,14 @@ This guide covers development workflows, coding standards, and best practices fo
    ```
 
 2. **Configure environment:**
+
    ```bash
    cp env.example .env
    # Edit .env with your API keys
    ```
 
 3. **Start services:**
+
    ```bash
    docker-compose up -d
    ```
@@ -44,6 +47,7 @@ pip install httpx beautifulsoup4 markdown html2text
 This is sufficient to run `run_audit.py` and use the `ScoringEngine` and `ContentParser` classes directly from `backend/app/services/`.
 
 **Optional: Enable entity density scoring with spaCy:**
+
 ```bash
 pip install spacy
 python -m spacy download en_core_web_sm
@@ -56,27 +60,32 @@ Without spaCy, entity density (Pattern 2, worth 15 points max) scores 0 for all 
 ### Backend Development
 
 1. **Activate virtual environment:**
+
    ```bash
    cd backend
    source venv/bin/activate
    ```
 
 2. **Run development server:**
+
    ```bash
    uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
    ```
 
 3. **Run tests:**
+
    ```bash
    pytest
    ```
 
 4. **Format code:**
+
    ```bash
-   black backend/
+   ruff format backend/
    ```
 
 5. **Lint code:**
+
    ```bash
    ruff check backend/
    ```
@@ -84,22 +93,26 @@ Without spaCy, entity density (Pattern 2, worth 15 points max) scores 0 for all 
 ### Frontend Development
 
 1. **Install dependencies:**
+
    ```bash
    cd frontend
    npm install
    ```
 
 2. **Run development server:**
+
    ```bash
    npm run dev
    ```
 
 3. **Build for production:**
+
    ```bash
    npm run build
    ```
 
 4. **Run tests:**
+
    ```bash
    npm test
    ```
@@ -107,12 +120,14 @@ Without spaCy, entity density (Pattern 2, worth 15 points max) scores 0 for all 
 ### CLI Development
 
 1. **Install in development mode:**
+
    ```bash
    cd cli
    pip install -e .
    ```
 
 2. **Test commands:**
+
    ```bash
    aieo audit --help
    ```
@@ -129,15 +144,16 @@ Without spaCy, entity density (Pattern 2, worth 15 points max) scores 0 for all 
 - **Docstrings:** Google style
 
 **Example:**
+
 ```python
 def score_content(content: str, format: str = "markdown") -> Dict[str, Any]:
     """
     Score content against AIEO patterns.
-    
+
     Args:
         content: Content to score
         format: Content format ('markdown' or 'html')
-    
+
     Returns:
         Dictionary with score, grade, and gaps
     """
@@ -152,6 +168,7 @@ def score_content(content: str, format: str = "markdown") -> Dict[str, Any]:
 - **Naming:** PascalCase for components, camelCase for functions
 
 **Example:**
+
 ```typescript
 interface AuditResult {
   score: number;
@@ -218,16 +235,17 @@ alembic downgrade -1
 ### Adding New Endpoint
 
 1. **Create endpoint in `app/api/v1/`:**
+
    ```python
    @router.post("/aieo/new-endpoint")
    async def new_endpoint(
        request: NewRequest,
        api_key: str = Depends(verify_api_key),
-   ):
-       ...
+   ): ...
    ```
 
 2. **Add request/response models:**
+
    ```python
    class NewRequest(BaseModel):
        field: str
@@ -322,10 +340,12 @@ The quickest way to audit multiple URLs:
 
 1. Add URLs to `sites.txt` (one per line)
 2. Run the standalone audit script:
+
    ```bash
    source venv/bin/activate
    python run_audit.py
    ```
+
 3. Results are saved to a temp directory as JSON files (one per site + `summary.json`)
 
 ### Add New Pattern
@@ -363,16 +383,19 @@ npm update package
 ### Common Issues
 
 **Backend won't start:**
+
 - Check database connection
 - Verify environment variables
 - Check port availability
 
 **Frontend build fails:**
+
 - Clear node_modules and reinstall
 - Check Node.js version
 - Verify dependencies
 
 **Tests fail:**
+
 - Check test database setup
 - Verify environment variables
 - Check for port conflicts
@@ -390,4 +413,3 @@ npm update package
 - Review documentation
 - Ask in discussions
 - Open an issue with details
-

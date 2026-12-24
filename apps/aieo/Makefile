@@ -43,7 +43,7 @@ lint:
 	cd backend && mypy app
 
 format:
-	cd backend && black .
+	cd backend && ruff format .
 	cd backend && ruff check --fix .
 
 clean:
@@ -52,4 +52,3 @@ clean:
 	find . -type f -name "*.pyo" -delete
 	find . -type d -name ".pytest_cache" -exec rm -r {} +
 	find . -type d -name ".mypy_cache" -exec rm -r {} +
-

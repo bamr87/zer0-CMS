@@ -34,6 +34,7 @@ exclude: |
     # repo:
     |schemas/(openapi|graphql|content)/.*
     |content/agents/recordings/.*
+    |web/packages/api/src/schema\.d\.ts
   )$
 
 repos:
